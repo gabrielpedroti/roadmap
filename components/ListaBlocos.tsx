@@ -235,33 +235,28 @@ export function ListaBlocos({
     <>
       <div className="campo">
         <div className="campo-in">
-          {/* no largo vira duas colunas: o texto à esquerda e, à direita, o
-              progresso (ou o convite do visitante), alinhados pela base */}
-          <div className="campo-grade">
-            <div>
-              <h1 className="campo-titulo">{trilha.nome}</h1>
-              {trilha.descricao && <p className="campo-desc">{trilha.descricao}</p>}
-            </div>
+          {/* linha do título: o nome à esquerda e, na MESMA linha de base, o
+              progresso (ou o convite do visitante) à direita. Depois vêm a
+              barra, de ponta a ponta, e por último a descrição */}
+          <div className="campo-linha">
+            <h1 className="campo-titulo">{trilha.nome}</h1>
             {somenteLeitura ? (
-              <div className="campo-visit">
-                <p>Você está no modo visualização.</p>
-                <Link href="/login" className="campo-entrar">
-                  Entrar para marcar seu progresso
-                </Link>
-              </div>
+              <p className="campo-num campo-visit">
+                Você está no modo visualização.{" "}
+                <Link href="/login" className="campo-entre">Entre</Link> para marcar
+                seu progresso.
+              </p>
             ) : (
-              <div className="campo-prog">
-                <p className="campo-num">
-                  <span className="campo-pct tab">{Math.round(progressoTotal * 100)}%</span>{" "}
-                  <span className="campo-rot">concluído</span>
-                </p>
-                <BarraProgresso
-                  fracao={progressoTotal}
-                  rotulo={`Progresso da trilha ${trilha.nome}`}
-                />
-              </div>
+              <p className="campo-num">
+                <span className="campo-pct tab">{Math.round(progressoTotal * 100)}%</span>{" "}
+                concluído
+              </p>
             )}
           </div>
+          {/* o % já está escrito ao lado: a barra é só desenho (sem rótulo,
+              o BarraProgresso sai com aria-hidden) */}
+          {!somenteLeitura && <BarraProgresso fracao={progressoTotal} />}
+          {trilha.descricao && <p className="campo-desc">{trilha.descricao}</p>}
         </div>
       </div>
 

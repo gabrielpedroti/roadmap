@@ -279,7 +279,7 @@ ul, ol { list-style: none; padding: 0; }
 }
 /* anel de foco sobre o campo colorido: o azul não passa 3:1 contra todas as
    cores de trilha (laranja e verde reprovam).
-   - No campo (o botão "Entrar" do visitante): a tinta do campo, que por
+   - No campo (o link "Entre" do visitante): a tinta do campo, que por
      construção passa 4,5:1 contra ele (lib/tons.ts).
    - Nas abas e na conta: em volta do vidro a sombra escurece o campo, e
      nenhuma cor passa dos dois lados. O anel entra 3 px no controle e fica
@@ -604,45 +604,38 @@ li + li > .trilha-linha::before { content: ""; position: absolute; top: 0; left:
 /* 7. TRILHA ----------------------------------------------------------------- */
 /* campo: cabeçalho da trilha na cor dela. A barra de vidro flutua por cima */
 .campo { margin-top: calc(-1 * var(--h-barra)); padding: calc(var(--h-barra) + 28px) 0 40px; background: var(--campo); color: var(--campo-tinta); }
-/* .campo-in tem a mesma largura e calha da .divisao: o campo vira duas
-   colunas no mesmo ponto em que os blocos viram duas colunas (820 px) */
+/* O campo é o cabeçalho do cartão do bloco em tamanho grande, em três
+   linhas presas pelo TOPO: 1) o nome e, na mesma linha de base, o progresso
+   (ou o convite do visitante) na borda direita; 2) a barra de ponta a ponta;
+   3) a descrição. Sem grade própria: as bordas são as mesmas da conta e dos
+   cartões de baixo. O container decide quando empilhar (820 px, o mesmo
+   ponto em que a .divisao vira duas colunas) */
 .campo-in { container: campo / inline-size; width: min(var(--larg), 100%); margin: 0 auto; padding: 0 var(--calha); }
-.campo-titulo { font: 700 clamp(2.5rem, 5vw, 3.5rem)/1.05 var(--fonte-titulo); letter-spacing: -0.03em; overflow-wrap: anywhere; }
-.campo-desc { margin-top: 14px; max-width: 64ch; font-size: 1.0625rem; line-height: 1.47; }
-/* estreito: número, rótulo e barra numa linha só, embaixo do texto */
-.campo-prog { display: flex; align-items: center; gap: 14px; max-width: 560px; margin-top: 26px; }
-.campo-num { display: flex; align-items: baseline; gap: 10px; flex: none; }
-.campo-pct { font: 700 1.75rem/1 var(--fonte-titulo); letter-spacing: -0.02em; }
-.campo-rot { font-size: 1rem; }
-.campo-prog .barra-p { flex: 1; height: 8px; background: color-mix(in srgb, var(--campo-tinta) 24%, transparent); }
-.campo-prog .barra-p > i { background: var(--campo-tinta); }
-.campo-visit { display: grid; justify-items: start; gap: 12px; margin-top: 22px; font-size: .9375rem; }
-/* botão cheio na tinta do campo (texto na cor do campo): o mesmo par que
-   já passa 4,5:1 no texto, só que invertido */
-.campo-entrar {
-  display: inline-flex; align-items: center; min-height: max(44px, var(--alvo)); padding: 0 22px; border-radius: 999px;
-  background: var(--campo-tinta); color: var(--campo); font-size: 1rem; font-weight: 600; text-align: center;
-  transition: box-shadow .2s ease-out, scale .2s var(--mola);
-}
-/* hover e toque sem mexer nas cores (o par tinta/campo é o que garante o
-   contraste): um halo em volta e a pressão encolhendo um pouco */
-@media (hover: hover) { .campo-entrar:hover { box-shadow: 0 0 0 4px color-mix(in srgb, var(--campo-tinta) 22%, transparent); } }
-.campo-entrar:active { scale: .97; }
-@container campo (min-width: 820px) {
-  .campo-grade { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 28cqi, 380px); column-gap: clamp(40px, 6cqi, 96px); }
-  /* o lado direito desce até a base do texto (sem descrição, o título fica no alto) */
-  .campo-prog, .campo-visit, .esq-campo-pe { align-self: end; }
-  /* largo: o número grande em cima e a barra ocupando a coluna toda */
-  .campo-prog { flex-direction: column; align-items: stretch; gap: 14px; max-width: none; margin-top: 0; }
-  .campo-prog .barra-p { flex: none; } /* em coluna, o flex: 1 zeraria a altura */
-  .campo-pct { font-size: 3rem; letter-spacing: -0.03em; }
-  .campo-rot { font-size: 1.0625rem; }
-  .campo-visit { justify-items: end; margin-top: 0; text-align: right; }
-  .campo-entrar { white-space: nowrap; } /* uma linha só; se faltar espaço, avança no vão entre as colunas */
+.campo-linha { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; }
+.campo-titulo { flex: 1 1 auto; min-width: 0; font: 700 clamp(2.5rem, 5vw, 3.5rem)/1.05 var(--fonte-titulo); letter-spacing: -0.03em; overflow-wrap: anywhere; }
+/* o % em tamanho de TEXTO: o nome é o único destaque da tela */
+.campo-num { flex: none; font-size: 1.0625rem; line-height: 1.47; white-space: nowrap; }
+.campo-pct { font-weight: 600; }
+/* barra uns 28 px abaixo da linha de base do nome (longe do "g" e do "ç") */
+.campo .barra-p { height: 8px; margin-top: 21px; background: color-mix(in srgb, var(--campo-tinta) 24%, transparent); }
+/* 1% tem de parecer progresso: o mínimo do preenchimento é 16 px (um
+   traço, não um ponto). Só aqui; nas outras barras o mínimo segue 6 px */
+.campo .barra-p > i { min-width: calc(min(var(--p, 0) * 1000, 1) * 16px); background: var(--campo-tinta); }
+.campo-desc { margin-top: 20px; max-width: 64ch; font-size: 1.0625rem; line-height: 1.47; }
+.campo-linha + .campo-desc { margin-top: 14px; } /* visitante: sem a barra no meio */
+/* convite do visitante: texto, no lugar do "1% concluído". O botão de
+   entrar é a cápsula da conta, lá em cima; aqui "Entre" é só o link */
+.campo-visit { font-size: .9375rem; }
+.campo-entre { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+/* estreito (celular e tablet em pé): uma coluna, na mesma ordem do largo */
+@container campo (max-width: 819px) {
+  .campo-linha { display: block; }
+  .campo-num { margin-top: 10px; white-space: normal; }
+  .campo .barra-p { margin-top: 8px; }
+  .campo-desc, .campo-linha + .campo-desc { margin-top: 16px; font-size: 1rem; }
 }
 @media (max-width: 699px) {
   .campo { margin-top: 0; padding: 74px 0 28px; }
-  .campo-desc { font-size: 1rem; }
 }
 
 /* divisão: no largo, o roteiro à esquerda e o bloco aberto à direita; no
@@ -819,16 +812,21 @@ dialog.dlg.fechando::backdrop { animation: apaga .18s ease-in forwards; }
 .esq-a-esquerda { justify-self: start; }
 .esq-anel { aspect-ratio: 1; border-radius: 50%; margin: 6px 0; }
 /* campo da trilha: mesmo respiro do .campo; o miolo é um .campo-in (a coluna
-   centrada de verdade). As formas têm a altura das linhas reais (título,
-   3 linhas de descrição, o progresso de quem está logado): para o dono a
-   seção de baixo não pula (o visitante tem o botão, um pouco mais alto) */
+   centrada de verdade). As formas seguem as linhas reais de quem está
+   logado (o dono): o nome com o progresso à direita, a barra e 3 linhas de
+   descrição. Assim a seção de baixo não pula quando a página chega */
 .esq-campo { margin-top: calc(-1 * var(--h-barra)); padding: calc(var(--h-barra) + 28px) 0 40px; background: var(--fill); }
-.esq-campo-in { display: grid; }
+.esq-campo-linha { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
 .esq-campo-titulo { height: calc(1.05 * clamp(2.5rem, 5vw, 3.5rem)); }
-.esq-campo-desc { display: grid; gap: 9px; margin-top: 14px; padding: 4.5px 0; }
-.esq-campo-pe { width: min(560px, 80%); height: 31px; margin-top: 26px; }
-/* largo: o bloco do progresso (número grande + barra) na coluna da direita */
-@container campo (min-width: 820px) { .esq-campo-pe { width: 100%; height: 70px; margin-top: 0; } }
+.esq-campo-num { width: 120px; height: 18px; margin-bottom: 8px; }
+.esq-campo-barra { height: 8px; margin-top: 21px; }
+.esq-campo-desc { display: grid; gap: 9px; margin-top: 20px; padding: 4.5px 0; }
+@container campo (max-width: 819px) {
+  .esq-campo-linha { display: grid; justify-content: stretch; gap: 10px; }
+  .esq-campo-num { margin-bottom: 0; }
+  .esq-campo-barra { margin-top: 8px; }
+  .esq-campo-desc { margin-top: 16px; }
+}
 /* divisão: dentro de uma .divisao real (o container), com as colunas da
    .divisao-grade; no estreito o roteiro some, como na tela real */
 .esq-divisao-grade { display: grid; gap: 24px; }
@@ -922,7 +920,7 @@ dialog.dlg.fechando::backdrop { animation: apaga .18s ease-in forwards; }
   .barra-p > i { forced-color-adjust: none; background: Highlight; }
   .vidro, .folha, .cartao, .bloco, .roteiro { border: 1px solid CanvasText; }
   /* controles que só tinham fundo: sem borda, viravam texto solto */
-  .btn, .btn-icone, .btn-circ, .stepper, .erro-inline button, .campo-entrar { border: 1px solid ButtonText; }
+  .btn, .btn-icone, .btn-circ, .stepper, .erro-inline button { border: 1px solid ButtonText; }
   .passo input, .login-campo { border: 1px solid CanvasText; }
   /* bloco escolhido no roteiro: o fundo tingido some; vira o item selecionado */
   .rot-item[aria-current="true"] { forced-color-adjust: none; background: SelectedItem; color: SelectedItemText; }

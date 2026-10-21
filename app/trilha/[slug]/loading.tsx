@@ -15,18 +15,17 @@ export default function CarregandoTrilha() {
       </header>
       <main className="conteudo" aria-busy="true" aria-label="Carregando a trilha">
         <div className="esq-campo">
-          <div className="campo-in esq-campo-in">
-            {/* a mesma .campo-grade do campo real: no largo, o progresso à direita */}
-            <div className="campo-grade">
-              <div>
-                <Forma w="40%" className="esq-campo-titulo" />
-                <div className="esq-campo-desc">
-                  <Forma w="min(64ch, 90%)" h={16} />
-                  <Forma w="min(60ch, 85%)" h={16} />
-                  <Forma w="min(40ch, 60%)" h={16} />
-                </div>
-              </div>
-              <Forma className="esq-campo-pe" />
+          <div className="campo-in">
+            {/* as linhas do campo real: nome + progresso, barra, descrição */}
+            <div className="esq-campo-linha">
+              <Forma w="40%" className="esq-campo-titulo" />
+              <Forma className="esq-campo-num" />
+            </div>
+            <Forma className="esq-campo-barra" />
+            <div className="esq-campo-desc">
+              <Forma w="min(64ch, 90%)" h={16} />
+              <Forma w="min(60ch, 85%)" h={16} />
+              <Forma w="min(40ch, 60%)" h={16} />
             </div>
           </div>
         </div>
