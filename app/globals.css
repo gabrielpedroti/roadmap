@@ -135,7 +135,8 @@
 /* o foco nunca para escondido sob a barra fixa (em cima) nem sob as abas
    (embaixo, no celular) */
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scrollbar-color: var(--ink-3) transparent; scroll-padding-top: calc(var(--h-barra) + 16px); }
-@media (max-width: 699px) { html { scroll-padding-top: 0; scroll-padding-bottom: 88px; } }
+/* celular: o foco e as âncoras nunca param atrás das abas fixas do pé */
+@media (max-width: 699px) { html { scroll-padding-top: 0; scroll-padding-bottom: calc(var(--abas-pe-base) + var(--h-abas-pe) + 16px); } }
 body {
   background: var(--bg); color: var(--ink);
   font: 400 1.0625rem/1.4706 var(--fonte);
@@ -278,8 +279,8 @@ ul, ol { list-style: none; padding: 0; }
 }
 /* anel de foco sobre o campo colorido: o azul não passa 3:1 contra todas as
    cores de trilha (laranja e verde reprovam).
-   - No texto do campo (link "Entre"): a tinta do campo, que por construção
-     passa 4,5:1 contra ele (lib/tons.ts).
+   - No campo (o botão "Entrar" do visitante): a tinta do campo, que por
+     construção passa 4,5:1 contra ele (lib/tons.ts).
    - Nas abas e na conta: em volta do vidro a sombra escurece o campo, e
      nenhuma cor passa dos dois lados. O anel entra 3 px no controle e fica
      todo sobre o vidro escuro, na tinta clara dele (medido: 6,2 a 12,8:1) */
@@ -306,9 +307,15 @@ ul, ol { list-style: none; padding: 0; }
    outra do Tab e do leitor de tela) */
 .abas-pe { display: none; }
 @media (max-width: 699px) {
+  :root { --h-abas-pe: 52px; --abas-pe-base: max(14px, env(safe-area-inset-bottom)); } /* 44 da aba + 8 de borda interna */
   .barra { display: contents; }
   .barra-borda, .barra-ini, .abas-topo { display: none; }
-  .abas-pe { display: flex; position: sticky; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 20; align-self: center; margin: 28px auto 4px; max-width: calc(100% - 24px); }
+  /* FIXA na tela, não sticky: com sticky, quando a barra de endereço do
+     navegador some ou volta no meio da rolagem, a posição é recalculada
+     atrasada e a cápsula "voa" e volta. A fixa acompanha a barra do
+     navegador. O .app reserva o espaço dela embaixo (padding-bottom) */
+  .abas-pe { display: flex; position: fixed; left: 0; right: 0; bottom: var(--abas-pe-base); z-index: 20; width: fit-content; max-width: calc(100% - 24px); margin: 0 auto; }
+  .app { padding-bottom: calc(var(--abas-pe-base) + var(--h-abas-pe) + 28px); }
   .abas-pe a { padding: 0 12px; font-size: .875rem; min-height: max(44px, var(--alvo)); }
   .barra-fim { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); z-index: 21; }
   .conta { width: 44px; height: 44px; padding: 0; justify-content: center; }
@@ -597,16 +604,42 @@ li + li > .trilha-linha::before { content: ""; position: absolute; top: 0; left:
 /* 7. TRILHA ----------------------------------------------------------------- */
 /* campo: cabeçalho da trilha na cor dela. A barra de vidro flutua por cima */
 .campo { margin-top: calc(-1 * var(--h-barra)); padding: calc(var(--h-barra) + 28px) 0 40px; background: var(--campo); color: var(--campo-tinta); }
-.campo-in { width: min(var(--larg), 100%); margin: 0 auto; padding: 0 var(--calha); }
-.campo-titulo { font: 700 clamp(2.5rem, 5vw, 3.5rem)/1.05 var(--fonte-titulo); letter-spacing: -0.03em; }
+/* .campo-in tem a mesma largura e calha da .divisao: o campo vira duas
+   colunas no mesmo ponto em que os blocos viram duas colunas (820 px) */
+.campo-in { container: campo / inline-size; width: min(var(--larg), 100%); margin: 0 auto; padding: 0 var(--calha); }
+.campo-titulo { font: 700 clamp(2.5rem, 5vw, 3.5rem)/1.05 var(--fonte-titulo); letter-spacing: -0.03em; overflow-wrap: anywhere; }
 .campo-desc { margin-top: 14px; max-width: 64ch; font-size: 1.0625rem; line-height: 1.47; }
+/* estreito: número, rótulo e barra numa linha só, embaixo do texto */
 .campo-prog { display: flex; align-items: center; gap: 14px; max-width: 560px; margin-top: 26px; }
+.campo-num { display: flex; align-items: baseline; gap: 10px; flex: none; }
 .campo-pct { font: 700 1.75rem/1 var(--fonte-titulo); letter-spacing: -0.02em; }
 .campo-rot { font-size: 1rem; }
 .campo-prog .barra-p { flex: 1; height: 8px; background: color-mix(in srgb, var(--campo-tinta) 24%, transparent); }
 .campo-prog .barra-p > i { background: var(--campo-tinta); }
-.campo-visit { margin-top: 14px; font-size: .9375rem; }
-.campo-visit a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.campo-visit { display: grid; justify-items: start; gap: 12px; margin-top: 22px; font-size: .9375rem; }
+/* botão cheio na tinta do campo (texto na cor do campo): o mesmo par que
+   já passa 4,5:1 no texto, só que invertido */
+.campo-entrar {
+  display: inline-flex; align-items: center; min-height: max(44px, var(--alvo)); padding: 0 22px; border-radius: 999px;
+  background: var(--campo-tinta); color: var(--campo); font-size: 1rem; font-weight: 600; text-align: center;
+  transition: box-shadow .2s ease-out, scale .2s var(--mola);
+}
+/* hover e toque sem mexer nas cores (o par tinta/campo é o que garante o
+   contraste): um halo em volta e a pressão encolhendo um pouco */
+@media (hover: hover) { .campo-entrar:hover { box-shadow: 0 0 0 4px color-mix(in srgb, var(--campo-tinta) 22%, transparent); } }
+.campo-entrar:active { scale: .97; }
+@container campo (min-width: 820px) {
+  .campo-grade { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 28cqi, 380px); column-gap: clamp(40px, 6cqi, 96px); }
+  /* o lado direito desce até a base do texto (sem descrição, o título fica no alto) */
+  .campo-prog, .campo-visit, .esq-campo-pe { align-self: end; }
+  /* largo: o número grande em cima e a barra ocupando a coluna toda */
+  .campo-prog { flex-direction: column; align-items: stretch; gap: 14px; max-width: none; margin-top: 0; }
+  .campo-prog .barra-p { flex: none; } /* em coluna, o flex: 1 zeraria a altura */
+  .campo-pct { font-size: 3rem; letter-spacing: -0.03em; }
+  .campo-rot { font-size: 1.0625rem; }
+  .campo-visit { justify-items: end; margin-top: 0; text-align: right; }
+  .campo-entrar { white-space: nowrap; } /* uma linha só; se faltar espaço, avança no vão entre as colunas */
+}
 @media (max-width: 699px) {
   .campo { margin-top: 0; padding: 74px 0 28px; }
   .campo-desc { font-size: 1rem; }
@@ -775,9 +808,6 @@ dialog.dlg.fechando::backdrop { animation: apaga .18s ease-in forwards; }
 /* 10. ESTADOS ---------------------------------------------------------------- */
 /* carregando: a moldura fica; os cartões viram formas nos lugares reais */
 .esq { display: block; border-radius: 8px; background: var(--fill); animation: pulso 1.6s ease-in-out infinite; }
-/* o esqueleto é mais curto que a página: o <main> cresce e as abas do pé
-   (celular) ficam embaixo, onde estarão quando a página chegar */
-.esq-conteudo { flex: 1 0 auto; }
 /* pílulas com a altura das abas reais: 38 px na barra, 44 px no pé */
 .esq-pilula { width: 64px; height: 20px; border-radius: 999px; margin: 9px 6px; }
 .abas-pe .esq-pilula { margin-block: 12px; }
@@ -790,12 +820,15 @@ dialog.dlg.fechando::backdrop { animation: apaga .18s ease-in forwards; }
 .esq-anel { aspect-ratio: 1; border-radius: 50%; margin: 6px 0; }
 /* campo da trilha: mesmo respiro do .campo; o miolo é um .campo-in (a coluna
    centrada de verdade). As formas têm a altura das linhas reais (título,
-   3 linhas de descrição, a linha do progresso): a seção de baixo não pula */
+   3 linhas de descrição, o progresso de quem está logado): para o dono a
+   seção de baixo não pula (o visitante tem o botão, um pouco mais alto) */
 .esq-campo { margin-top: calc(-1 * var(--h-barra)); padding: calc(var(--h-barra) + 28px) 0 40px; background: var(--fill); }
 .esq-campo-in { display: grid; }
 .esq-campo-titulo { height: calc(1.05 * clamp(2.5rem, 5vw, 3.5rem)); }
 .esq-campo-desc { display: grid; gap: 9px; margin-top: 14px; padding: 4.5px 0; }
-.esq-campo-pe { margin-top: 14px; }
+.esq-campo-pe { width: min(560px, 80%); height: 31px; margin-top: 26px; }
+/* largo: o bloco do progresso (número grande + barra) na coluna da direita */
+@container campo (min-width: 820px) { .esq-campo-pe { width: 100%; height: 70px; margin-top: 0; } }
 /* divisão: dentro de uma .divisao real (o container), com as colunas da
    .divisao-grade; no estreito o roteiro some, como na tela real */
 .esq-divisao-grade { display: grid; gap: 24px; }
@@ -809,9 +842,6 @@ dialog.dlg.fechando::backdrop { animation: apaga .18s ease-in forwards; }
   .esq-grade { grid-template-columns: minmax(0, 1fr); }
   .esq-grade > .esq-cartao { order: -1; } /* na ordem do celular: Pomodoro em cima */
   .esq-campo { margin-top: 0; padding: 74px 0 28px; }
-  /* no celular a página real rola: com o esqueleto também mais alto que a
-     tela, as abas do pé grudam no mesmo lugar (sticky) */
-  .esq-conteudo { min-height: 100svh; }
 }
 
 /* erro geral e página não encontrada: centralizados na tela inteira */
@@ -892,7 +922,7 @@ dialog.dlg.fechando::backdrop { animation: apaga .18s ease-in forwards; }
   .barra-p > i { forced-color-adjust: none; background: Highlight; }
   .vidro, .folha, .cartao, .bloco, .roteiro { border: 1px solid CanvasText; }
   /* controles que só tinham fundo: sem borda, viravam texto solto */
-  .btn, .btn-icone, .btn-circ, .stepper, .erro-inline button { border: 1px solid ButtonText; }
+  .btn, .btn-icone, .btn-circ, .stepper, .erro-inline button, .campo-entrar { border: 1px solid ButtonText; }
   .passo input, .login-campo { border: 1px solid CanvasText; }
   /* bloco escolhido no roteiro: o fundo tingido some; vira o item selecionado */
   .rot-item[aria-current="true"] { forced-color-adjust: none; background: SelectedItem; color: SelectedItemText; }

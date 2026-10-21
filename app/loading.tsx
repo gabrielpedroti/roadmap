@@ -14,7 +14,7 @@ export default function Carregando() {
         <AbasEsqueleto posicao="topo" />
         <span aria-hidden="true" />
       </header>
-      <main className="conteudo miolo esq-conteudo" aria-busy="true" aria-label="Carregando a Home">
+      <main className="conteudo miolo" aria-busy="true" aria-label="Carregando a Home">
         <div className="esq-grade">
           <div className="esq-coluna">
             <div className="esq-cartao">

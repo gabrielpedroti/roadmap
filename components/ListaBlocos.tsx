@@ -235,23 +235,33 @@ export function ListaBlocos({
     <>
       <div className="campo">
         <div className="campo-in">
-          <h1 className="campo-titulo">{trilha.nome}</h1>
-          {trilha.descricao && <p className="campo-desc">{trilha.descricao}</p>}
-          {somenteLeitura ? (
-            <p className="campo-visit">
-              Você está no modo visualização. <Link href="/login">Entre</Link>{" "}
-              para marcar seu progresso.
-            </p>
-          ) : (
-            <div className="campo-prog">
-              <span className="campo-pct tab">{Math.round(progressoTotal * 100)}%</span>
-              <span className="campo-rot">concluído</span>
-              <BarraProgresso
-                fracao={progressoTotal}
-                rotulo={`Progresso da trilha ${trilha.nome}`}
-              />
+          {/* no largo vira duas colunas: o texto à esquerda e, à direita, o
+              progresso (ou o convite do visitante), alinhados pela base */}
+          <div className="campo-grade">
+            <div>
+              <h1 className="campo-titulo">{trilha.nome}</h1>
+              {trilha.descricao && <p className="campo-desc">{trilha.descricao}</p>}
             </div>
-          )}
+            {somenteLeitura ? (
+              <div className="campo-visit">
+                <p>Você está no modo visualização.</p>
+                <Link href="/login" className="campo-entrar">
+                  Entrar para marcar seu progresso
+                </Link>
+              </div>
+            ) : (
+              <div className="campo-prog">
+                <p className="campo-num">
+                  <span className="campo-pct tab">{Math.round(progressoTotal * 100)}%</span>{" "}
+                  <span className="campo-rot">concluído</span>
+                </p>
+                <BarraProgresso
+                  fracao={progressoTotal}
+                  rotulo={`Progresso da trilha ${trilha.nome}`}
+                />
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

@@ -13,16 +13,21 @@ export default function CarregandoTrilha() {
         <AbasEsqueleto posicao="topo" />
         <span aria-hidden="true" />
       </header>
-      <main className="conteudo esq-conteudo" aria-busy="true" aria-label="Carregando a trilha">
+      <main className="conteudo" aria-busy="true" aria-label="Carregando a trilha">
         <div className="esq-campo">
           <div className="campo-in esq-campo-in">
-            <Forma w="40%" className="esq-campo-titulo" />
-            <div className="esq-campo-desc">
-              <Forma w="min(64ch, 90%)" h={16} />
-              <Forma w="min(60ch, 85%)" h={16} />
-              <Forma w="min(40ch, 60%)" h={16} />
+            {/* a mesma .campo-grade do campo real: no largo, o progresso à direita */}
+            <div className="campo-grade">
+              <div>
+                <Forma w="40%" className="esq-campo-titulo" />
+                <div className="esq-campo-desc">
+                  <Forma w="min(64ch, 90%)" h={16} />
+                  <Forma w="min(60ch, 85%)" h={16} />
+                  <Forma w="min(40ch, 60%)" h={16} />
+                </div>
+              </div>
+              <Forma className="esq-campo-pe" />
             </div>
-            <Forma w="min(560px, 80%)" h={22} className="esq-campo-pe" />
           </div>
         </div>
         <div className="divisao">
