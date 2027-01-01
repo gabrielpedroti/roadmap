@@ -61,3 +61,6 @@ CLAUDE.md
 /docs/PLANO-*.md
 /docs/MUNICAO-*.md
 /Claude outputs/
+
+# copias do historico de estudo (npm run backup): dados pessoais
+/backups/

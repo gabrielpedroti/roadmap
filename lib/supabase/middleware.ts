@@ -42,7 +42,11 @@ export async function updateSession(request: NextRequest) {
   if (user && request.nextUrl.pathname.startsWith("/login")) {
     const url = request.nextUrl.clone();
     url.pathname = "/";
-    return NextResponse.redirect(url);
+    const redirecionar = NextResponse.redirect(url);
+    // leva junto os cookies que o getUser() acabou de renovar; sem isto a
+    // sessão nova se perderia e o login poderia cair sem motivo
+    response.cookies.getAll().forEach((c) => redirecionar.cookies.set(c));
+    return redirecionar;
   }
 
   return response;

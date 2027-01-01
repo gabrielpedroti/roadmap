@@ -1,0 +1,16 @@
+# Uma vez por mês, abre um PR só com as atualizações pequenas das
+# dependências, todas juntas. Versão maior (ex.: Next 17) fica para decidir à mão.
+# Alertas de segurança são à parte e chegam na hora.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      pequenas:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

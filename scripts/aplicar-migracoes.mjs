@@ -12,10 +12,7 @@
 // O que já rodou fica registrado na tabela migracoes_aplicadas.
 
 import { readFileSync, readdirSync } from "node:fs";
-import { config } from "dotenv";
-import pg from "pg";
-
-config({ path: ".env.local", quiet: true });
+import { conectar } from "./conexao.mjs";
 
 const PASTA = "supabase/migrations";
 const prefixo = (nome) => nome.split("_")[0]; // "0012_descricoes.sql" → "0012"
@@ -33,6 +30,11 @@ async function migrar(db) {
     nome text primary key,
     aplicada_em timestamptz not null default now()
   )`);
+  // No Supabase, toda tabela do schema public aparece na API pública. Sem
+  // estas duas linhas, qualquer visitante leria e apagaria este registro.
+  // (Sem política de propósito: só este script, como dono do banco, usa.)
+  await db.query("alter table migracoes_aplicadas enable row level security");
+  await db.query("revoke all on table migracoes_aplicadas from anon, authenticated");
   const jaAplicadas = new Set(
     (await db.query("select nome from migracoes_aplicadas")).rows.map((r) => r.nome)
   );
@@ -92,22 +94,13 @@ async function migrar(db) {
   return 0;
 }
 
-const url = process.env.DATABASE_URL;
-if (!url) {
-  console.error(
-    "Falta DATABASE_URL no .env.local.\n" +
-      "Pegue no Supabase: botão Connect (topo do painel) → Session pooler → URI,\n" +
-      "trocando [YOUR-PASSWORD] pela senha do banco."
-  );
-  process.exitCode = 1;
-} else {
-  const db = new pg.Client({ connectionString: url });
+const db = await conectar();
+if (db) {
   // mostra os `raise notice` das migrations (ex.: "grupo já existe — pulando"),
   // menos o "already exists, skipping" (42P07) do `create table if not exists`
   db.on("notice", (n) => {
     if (n.code !== "42P07") console.log(`    aviso do banco: ${n.message}`);
   });
-  await db.connect();
   try {
     process.exitCode = await migrar(db);
   } finally {
