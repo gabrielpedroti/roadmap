@@ -14,7 +14,7 @@ export const trilhaIa: SeedTrack = {
   slug: "ia",
   nome: "IA · Automação",
   descricao:
-    "IA e automação aplicadas ao BPO financeiro: 3 carreiras Alura (2 certificados — a Carreira 3 vai só até onde serve ao trabalho) + Anthropic Academy, das ferramentas no-code até agentes com a API do Claude — sempre com precisão acima de velocidade.",
+    "IA e automação na prática: 3 carreiras Alura (2 certificados; a Carreira 3 só até onde é útil) + Anthropic Academy, das ferramentas no-code até agentes com a API do Claude, sempre com precisão acima de velocidade.",
   cor: "#D97757", // laranja Claude
   ordem: 2,
   blocos: [

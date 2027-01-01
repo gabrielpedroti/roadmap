@@ -984,7 +984,7 @@ export const trilhaDev: SeedTrack = {
             {
               titulo: "Front-end React + TS consumindo a API do Bloco 5",
               descricao:
-                "Deploy na Vercel. Alternativa oficial: refatorar/estender o Painel de Estudos (este app!) — adicionar uma feature inteira com as próprias mãos. É aqui que ele vira projeto de portfólio legítimo.",
+                "Deploy na Vercel. Alternativa oficial: refatorar ou estender o Roadmap (este app!), adicionando uma feature inteira com as próprias mãos.",
               tipo: "project",
             },
           ],
@@ -1133,7 +1133,7 @@ export const trilhaDev: SeedTrack = {
             {
               titulo: "App full stack com processo completo",
               descricao:
-                "Requisitos documentados (user stories), Kanban, branches + pull requests, Docker, CI no GitHub Actions, deploy. Sugestões: v2 do Painel de Estudos, ou uma automação do BPO com interface web (conecta com a trilha de IA).",
+                "Requisitos documentados (user stories), Kanban, branches + pull requests, Docker, CI no GitHub Actions, deploy. Sugestões: v2 do Roadmap, ou uma automação do BPO com interface web (conecta com a trilha de IA).",
               tipo: "project",
             },
           ],

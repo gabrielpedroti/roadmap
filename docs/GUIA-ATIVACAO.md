@@ -29,7 +29,7 @@ Roteiro completo, sem pressupor que você conhece Supabase ou Vercel. Tempo tota
    - **Secret key** (`sb_secret_...` — ⚠️ SECRETA — só pro seed, nunca no git nem na Vercel)
 
 > As chaves antigas ("anon public" e "service_role", na aba Legacy) ainda funcionam,
-> mas o Supabase vai desativá-las até o fim de 2026 — use as novas. Nos nomes das
+> mas o Supabase anunciou o fim delas para o final de 2026 — use as novas. Nos nomes das
 > variáveis do projeto: publishable → `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
 > secret → `SUPABASE_SERVICE_ROLE_KEY` (os nomes ficaram os históricos).
 
@@ -57,7 +57,9 @@ npm run dev
 ```
 Abra http://localhost:3000 e confira:
 - O painel abre SEM login, com as 3 trilhas e o pomodoro funcionando.
-- Clique em **entrar**, digite seu e-mail → chega um e-mail "Magic Link" (olhe o spam) → clique no link **no mesmo navegador** → você volta logado.
+- **Crie a sua conta antes de entrar:** o app não cria conta pela tela de login. No Supabase, **Authentication → Users → Add user → Create new user**, com o seu e-mail, uma senha qualquer (o app não usa senha) e **Auto Confirm User** ligado.
+- **Feche o cadastro para os outros:** em **Authentication → Sign In / Providers**, desligue **Allow new users to sign up**.
+- Clique em **Entrar**, digite seu e-mail → chega um e-mail "Magic Link" (olhe o spam) → clique no link **no mesmo navegador** → você volta logado.
 - Marque um item numa trilha, rode um pomodoro curto (foco custom de 1 min) → aparece em "Últimas sessões".
 
 > Limite do e-mail grátis do Supabase: poucos envios por hora. Se pedir link demais, espere uma hora.
@@ -117,9 +119,10 @@ Quando o código ganhar uma migration nova (`supabase/migrations/000X_*.sql`):
 | E-mail de login não chega | spam ou limite/hora | olhe o spam; espere 1h |
 | Link do e-mail dá "link inválido" | aberto em outro navegador, ou Redirect URL errada | abra no mesmo navegador; confira 1.6/2.4 |
 | Login para de funcionar do nada | projeto Supabase pausado (plano grátis, ~1 semana sem uso) | dashboard do Supabase → Restore project |
-| Site com erro 500 | env vars erradas na Vercel | confira 2.2 e redeploy |
+| A tela diz que o link foi enviado, mas ele nunca chega | o e-mail não tem conta (a tela não revela isso, de propósito) | crie o usuário, passo 1.7 |
+| "Algo deu errado" em todas as páginas | env vars erradas na Vercel, ou banco fora do ar | confira 2.2 e redeploy; veja se o projeto Supabase está pausado |
 
 ## Manutenção mínima
 
-- **Backup mensal (2 min):** Supabase → Table Editor → `user_checks` e `sessions` → Export CSV. Guarda no Drive.
-- A cada push no GitHub, o CI roda testes e a Vercel publica sozinha. Se o CI ficar vermelho, não saiu deploy quebrado — me chama pra consertar.
+- **Backup mensal (1 min):** `npm run backup` (usa o mesmo `DATABASE_URL` do `npm run migrar`). Ele salva seus checks, sessões e ajustes em `backups/`, que não vai para o git. Guarde uma cópia fora do computador.
+- A cada push no GitHub, o CI roda testes e a Vercel publica sozinha. Os dois rodam separados: um CI vermelho não segura o deploy, então confira o site e conserte antes do próximo push.
