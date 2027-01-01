@@ -1,7 +1,8 @@
+import Link from "next/link";
 import { AUTOR } from "@/lib/autor";
 import { estadoDaChama } from "@/lib/chama";
 import { itensPorBloco, progressoDaTrilha } from "@/lib/progress";
-import { proximoPasso, trilhaSugerida } from "@/lib/proximo";
+import { proximoItem, trilhaSugerida } from "@/lib/proximo";
 import { itensParaRever } from "@/lib/revisao";
 import {
   calcularStreak,
@@ -11,6 +12,7 @@ import {
   minutosPorDia,
 } from "@/lib/streak";
 import { semEmoji } from "@/lib/texto";
+import { varsDaTrilha } from "@/lib/tons";
 import type {
   Block,
   Check,
@@ -23,15 +25,17 @@ import type {
 import { Abas } from "./Abas";
 import { Apresentacao } from "./Apresentacao";
 import { Barra, destinosDasAbas } from "./Barra";
+import { BarraProgresso } from "./BarraProgresso";
 import { Constancia } from "./Constancia";
 import { FaixaExemplo } from "./FaixaExemplo";
+import { Icone } from "./Icone";
 import { Pomodoro } from "./Pomodoro";
 import { RevisaoHoje } from "./RevisaoHoje";
 import { UltimasSessoes } from "./UltimasSessoes";
 
-// Home "próximo passo" (direção escolhida pelo Gabriel em jan/2027): em cima,
-// o que estudar agora, com o pomodoro; embaixo, as outras trilhas, o que
-// rever e a constância. Últimas sessões fica recolhida no rodapé.
+// Home: em cima, o pomodoro na cor da trilha escolhida (o assunto é opcional,
+// nunca imposto); embaixo, as trilhas, o que rever e a constância. Últimas
+// sessões fica recolhida no rodapé.
 // Três públicos, a mesma tela:
 // - dono logado (`user`): os dados dele, tudo grava;
 // - visitante: vê o plano e usa o pomodoro, com a apresentação no topo;
@@ -73,14 +77,10 @@ export function PainelHome({
       cor: t.cor,
       href: `${base}/trilha/${t.slug}`,
       pct: Math.round(progressoDaTrilha(listas) * 100),
-      proximo: proximoPasso(t.id, { tracks, blocks, groups, items }, feitos),
+      proximo: proximoItem(t.id, { blocks, groups, items }, feitos),
     };
   });
-  const sugerida = trilhaSugerida(
-    tracks,
-    sessoes,
-    Object.fromEntries(trilhas.map((t) => [t.id, t.proximo]))
-  );
+  const sugerida = trilhaSugerida(tracks, sessoes);
 
   // streak e metas (zerados para visitante)
   const hoje = hojeSP();
@@ -156,6 +156,26 @@ export function PainelHome({
               userId={user?.id ?? null}
               exemplo={exemplo}
             />
+            <section className="cartao trilhas" aria-labelledby="t-trilhas">
+              <div className="cartao-cab">
+                <h2 className="cartao-titulo" id="t-trilhas">
+                  Trilhas
+                </h2>
+              </div>
+              <ul className="lista-trilhas">
+                {trilhas.map((t) => (
+                  <li key={t.id}>
+                    {/* sem bolinha: a cor vai no nome (--tom) e na barra */}
+                    <Link href={t.href} className="trilha-linha com-cor" style={varsDaTrilha(t.cor)}>
+                      <span className="trilha-nome">{t.nome}</span>
+                      {comDados && <span className="trilha-pct tab">{t.pct}%</span>}
+                      <Icone nome="chev-dir" />
+                      {comDados && <BarraProgresso fracao={t.pct / 100} />}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
             {comDados && <RevisaoHoje itens={paraRever} userId={user?.id ?? null} />}
             <Constancia
               comDados={comDados}

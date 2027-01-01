@@ -4,8 +4,12 @@
 
 import { baseAoRestaurar, type FaseRelogio } from "./anel";
 
+// O que está sendo estudado dentro da trilha (um item do plano). Opcional
+export type Assunto = { id: string; titulo: string };
+
 export type EstadoSalvo = {
   trilhaId: string | null;
+  assunto: Assunto | null; // null = a trilha em geral
   focoMin: number | null; // null = foco não selecionado
   pausaMin: number | null; // null = pausa não selecionada
   extraMs: number; // minutos adicionados ao foco atual pelo botão +
@@ -53,8 +57,11 @@ export function lerEstado(
       : (pausaMin ?? focoPadrao) * MIN;
   const restanteMs = s.restanteMs ?? totalMs;
 
+  const trilhaId = s.trilhaId && trilhas.includes(s.trilhaId) ? s.trilhaId : null;
   return {
-    trilhaId: s.trilhaId && trilhas.includes(s.trilhaId) ? s.trilhaId : null,
+    trilhaId,
+    // estado gravado antes de existir assunto volta sem ele
+    assunto: trilhaId && s.assunto?.id && s.assunto.titulo ? s.assunto : null,
     focoMin,
     pausaMin,
     extraMs,

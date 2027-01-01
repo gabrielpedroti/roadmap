@@ -9,6 +9,6 @@ export default async function TrilhaDoExemplo({
 }) {
   const { slug } = await params;
   const conteudo = await carregarConteudo();
-  const { checks } = montarExemplo(conteudo);
-  return <TelaDaTrilha slug={slug} user={null} exemplo {...conteudo} checks={checks} />;
+  const { checks, settings } = montarExemplo(conteudo);
+  return <TelaDaTrilha slug={slug} user={null} exemplo {...conteudo} checks={checks} settings={settings} />;
 }

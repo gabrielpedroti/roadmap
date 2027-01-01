@@ -6,7 +6,7 @@
 
 **[Abrir com dados de exemplo](https://roadmap-kappa-mauve.vercel.app/exemplo)** · [Abrir o app](https://roadmap-kappa-mauve.vercel.app) · [Como foi feito](docs/COMO-FOI-FEITO.md)
 
-[![Home do Roadmap com dados de exemplo: o próximo item a estudar com o pomodoro, as outras trilhas, o que rever hoje e a sequência de dias](docs/img/home.png)](https://roadmap-kappa-mauve.vercel.app/exemplo)
+[![Home do Roadmap com dados de exemplo: o pomodoro na trilha escolhida, o progresso das três trilhas, o que rever hoje e a sequência de dias](docs/img/home.png)](https://roadmap-kappa-mauve.vercel.app/exemplo)
 
 > **Feito com [Claude Code](https://claude.com/claude-code).** A maior parte do código foi escrita pela IA, a partir das minhas decisões de produto, das regras do plano e do meu uso no dia a dia. Quem decidiu o quê, e o que deu errado no caminho, está em [docs/COMO-FOI-FEITO.md](docs/COMO-FOI-FEITO.md).
 

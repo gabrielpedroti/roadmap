@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { blocoInicial, fonteDoGrupo, fonteEfetiva, textoDoPct } from "@/lib/blocos";
-import { NOME_DA_PLATAFORMA } from "@/lib/plataformas";
 import {
   blocoConcluido,
   blocoDesbloqueado,
@@ -13,6 +12,7 @@ import {
   progressoDoBloco,
   type ItemProgresso,
 } from "@/lib/progress";
+import { comoAssunto } from "@/lib/proximo";
 import { semEmoji } from "@/lib/texto";
 import type {
   Block,
@@ -21,9 +21,12 @@ import type {
   ItemGroup,
   OndeEstudar,
   Plataforma,
+  UserSettings,
 } from "@/lib/types";
 import { BarraProgresso } from "./BarraProgresso";
 import { Icone } from "./Icone";
+import { Pomodoro, type ControleDoPomodoro } from "./Pomodoro";
+import type { TrilhaDoFoco } from "./pomodoro/EmFoco";
 
 // ATENÇÃO, "marca" tem dois sentidos neste arquivo: `Marca`, `varsDaMarca` e
 // a classe .com-marca são a marca COMERCIAL (Alura, DIO…) dos chips e tags;
@@ -67,15 +70,14 @@ function varsDaMarca(marca: Marca): CSSProperties {
   } as CSSProperties;
 }
 
-// Marca de cada plataforma nos chips de "onde estudar" (o nome está em
-// lib/plataformas.ts)
-const PLATAFORMAS: Record<Plataforma, Marca> = {
-  alura: "alura",
-  puc: "pucpr",
-  dio: "dio",
-  anthropic: "claude",
-  fiap: "fiap",
-  hackerrank: "hackerrank",
+// Nome e marca de cada plataforma nos chips de "onde estudar"
+const PLATAFORMAS: Record<Plataforma, { nome: string; marca: Marca }> = {
+  alura: { nome: "Alura", marca: "alura" },
+  puc: { nome: "PUC", marca: "pucpr" },
+  dio: { nome: "DIO", marca: "dio" },
+  anthropic: { nome: "Anthropic", marca: "claude" },
+  fiap: { nome: "FIAP", marca: "fiap" },
+  hackerrank: { nome: "HackerRank", marca: "hackerrank" },
 };
 
 // A tag de cada item sai da FONTE dele (vem do banco) — nada de adivinhar
@@ -123,13 +125,17 @@ export function ListaBlocos({
   feitosIniciais,
   concluidosForaDaTrilha,
   userId,
+  trilhasDoFoco,
+  settings,
   exemplo = false,
 }: {
-  trilha: { nome: string; descricao: string | null; slug: string };
+  trilha: { id: string; nome: string; descricao: string | null; slug: string };
   blocos: BlocoTela[];
   feitosIniciais: string[];
   concluidosForaDaTrilha: string[];
   userId: string | null;
+  trilhasDoFoco: TrilhaDoFoco[];
+  settings: UserSettings;
   exemplo?: boolean;
 }) {
   const router = useRouter();
@@ -152,6 +158,7 @@ export function ListaBlocos({
   const [largo, setLargo] = useState(false);
   // item cuja gravação falhou: o aviso aparece na linha dele
   const [erroItem, setErroItem] = useState<{ itemId: string; marcar: boolean } | null>(null);
+  const pomodoroRef = useRef<ControleDoPomodoro>(null);
   const divisaoRef = useRef<HTMLDivElement>(null);
 
   const estado = calcularEstado(blocos, feitos, concluidosForaDaTrilha);
@@ -307,12 +314,24 @@ export function ListaBlocos({
                   onAlternarAberto={() => alternarAberto(bloco.id)}
                   onAlternarItem={alternarItem}
                   onTentarDeNovo={tentarDeNovo}
+                  onEstudar={(item) => pomodoroRef.current?.estudar(trilha.id, comoAssunto(item))}
                 />
               ))}
             </div>
           </div>
         </div>
       )}
+
+      {/* o pomodoro desta tela: uma barra no pé, aberta pelo play dos itens */}
+      <Pomodoro
+        ref={pomodoroRef}
+        doca
+        trilhas={trilhasDoFoco}
+        sugerida={trilha.id}
+        settings={settings}
+        userId={userId}
+        exemplo={exemplo}
+      />
     </>
   );
 }
@@ -382,6 +401,7 @@ function CartaoDoBloco({
   onAlternarAberto,
   onAlternarItem,
   onTentarDeNovo,
+  onEstudar,
 }: {
   bloco: BlocoTela;
   info: InfoDoBloco;
@@ -395,6 +415,7 @@ function CartaoDoBloco({
   onAlternarAberto: () => void;
   onAlternarItem: (item: Item, bloqueado: boolean) => void;
   onTentarDeNovo: () => void;
+  onEstudar: (item: Item) => void;
 }) {
   const bloqueado = !info.desbloqueado;
   // só mostra os pré-requisitos que ainda FALTAM
@@ -503,6 +524,7 @@ function CartaoDoBloco({
                     onAlternar={() => onAlternarItem(item, bloqueado)}
                     comErro={itemComErro === item.id}
                     onTentarDeNovo={onTentarDeNovo}
+                    onEstudar={() => onEstudar(item)}
                   />
                 ))}
               </ul>
@@ -574,13 +596,13 @@ function Tag({ id, texto, marca }: { id?: string; texto: string; marca?: Marca }
 // Chip de "onde estudar": Alura · Trilha: Nome  |  Alura · Nome (curso)
 // |  PUC · Nome (matéria). A palavra "Trilha:" só aparece pra trilha.
 function ChipOndeEstudar({ fonte }: { fonte: OndeEstudar }) {
-  const marca = PLATAFORMAS[fonte.plataforma];
+  const p = PLATAFORMAS[fonte.plataforma];
   // plataforma que o banco já tem mas este código ainda não conhece (migration
   // rodada antes do deploy): esconde o chip em vez de derrubar a página
-  if (!marca) return null;
+  if (!p) return null;
   return (
-    <span className="chip com-marca" style={varsDaMarca(marca)}>
-      <b>{NOME_DA_PLATAFORMA[fonte.plataforma]}</b>
+    <span className="chip com-marca" style={varsDaMarca(p.marca)}>
+      <b>{p.nome}</b>
       <span aria-hidden="true">·</span>
       {fonte.tipo === "trilha" ? `Trilha: ${semEmoji(fonte.nome)}` : semEmoji(fonte.nome)}
     </span>
@@ -599,6 +621,7 @@ function LinhaItem({
   onAlternar,
   comErro,
   onTentarDeNovo,
+  onEstudar,
 }: {
   item: Item;
   marcado: boolean;
@@ -607,6 +630,7 @@ function LinhaItem({
   onAlternar: () => void;
   comErro: boolean;
   onTentarDeNovo: () => void;
+  onEstudar: () => void;
 }) {
   const ehProjeto = item.tipo === "project";
   const ehOpcional = item.tipo === "optional";
@@ -656,6 +680,17 @@ function LinhaItem({
           )}
         </span>
       </label>
+      {/* vale para qualquer item, até feito ou de bloco travado: estudar não é
+          o mesmo que marcar */}
+      <button
+        type="button"
+        className="btn-icone item-play"
+        aria-label={`Começar um pomodoro: ${semEmoji(item.titulo)}`}
+        title="Começar um pomodoro deste assunto"
+        onClick={onEstudar}
+      >
+        <Icone nome="play" />
+      </button>
       {/* a gravação falhou: a marca já voltou; o motivo fica na própria linha */}
       {comErro && (
         <div className="erro-inline" role="alert">

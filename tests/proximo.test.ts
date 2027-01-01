@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { proximoPasso, trilhaSugerida, type Proximo } from "@/lib/proximo";
+import { proximoItem, trilhaSugerida } from "@/lib/proximo";
 import type { Block, Item, ItemGroup, Sessao, Track } from "@/lib/types";
 
 const tracks = ["dev", "ia", "vazia"].map((id) => ({ id, nome: id.toUpperCase() })) as Track[];
@@ -30,57 +30,34 @@ const items = [
   item("n8n", "i1-a", 1),
   item("rag", "i2-a", 1),
 ];
-const passo = (trilha: string, ...feitos: string[]) =>
-  proximoPasso(trilha, { tracks, blocks, groups, items }, new Set(feitos));
+const proximo = (trilha: string, ...feitos: string[]) =>
+  proximoItem(trilha, { blocks, groups, items }, new Set(feitos))?.titulo;
 
-describe("proximoPasso", () => {
-  it("segue a ordem do plano e diz quanto falta no bloco", () => {
-    expect(passo("dev")).toMatchObject({ situacao: "item", titulo: "c1", bloco: "Bloco d1", faltam: 3, total: 3 });
+describe("proximoItem", () => {
+  it("segue a ordem do plano", () => {
+    expect(proximo("dev")).toBe("c1");
   });
-
   it("pula o opcional", () => {
-    expect(passo("dev", "c1")).toMatchObject({ titulo: "c2", faltam: 2 });
+    expect(proximo("dev", "c1")).toBe("c2");
   });
-
-  it("o projeto vem por último e é marcado como projeto", () => {
-    expect(passo("dev", "c1", "c2")).toMatchObject({ titulo: "projeto", projeto: true, faltam: 1 });
-  });
-
   it("vai para o bloco seguinte e escreve a matéria da faculdade como tarefa", () => {
-    expect(passo("dev", "c1", "c2", "projeto")).toMatchObject({
-      titulo: "Revisar Fundamentos de IoT",
-      bloco: "Bloco d2",
-    });
+    expect(proximo("dev", "c1", "c2", "projeto")).toBe("Revisar Fundamentos de IoT");
   });
-
-  it("bloco travado por outra trilha: diz o que falta concluir antes", () => {
-    expect(passo("ia", "n8n")).toEqual({
-      situacao: "bloqueada",
-      bloco: "Bloco i2",
-      antes: "DEV, Bloco d1",
-    });
-  });
-
-  it("trilha toda feita e trilha sem itens", () => {
-    expect(passo("dev", "c1", "c2", "projeto", "rev").situacao).toBe("concluida");
-    expect(passo("vazia").situacao).toBe("vazia");
+  it("bloco travado por outra trilha, tudo feito ou trilha vazia: sem sugestão", () => {
+    expect(proximo("ia", "n8n")).toBeUndefined();
+    expect(proximo("dev", "c1", "c2", "projeto", "rev")).toBeUndefined();
+    expect(proximo("vazia")).toBeUndefined();
   });
 });
 
 describe("trilhaSugerida", () => {
   const sessao = (track_id: string) => ({ track_id }) as Sessao;
-  const emAberto = { situacao: "item" } as Proximo;
-  const fim = { situacao: "concluida" } as Proximo;
-
-  it("a última estudada, se ainda tem o que fazer", () => {
-    expect(trilhaSugerida(tracks, [sessao("ia"), sessao("dev")], { dev: emAberto, ia: emAberto })).toBe("ia");
+  it("a última estudada; sem sessões (ou com trilha apagada), a primeira", () => {
+    expect(trilhaSugerida(tracks, [sessao("ia"), sessao("dev")])).toBe("ia");
+    expect(trilhaSugerida(tracks, [])).toBe("dev");
+    expect(trilhaSugerida(tracks, [sessao("apagada")])).toBe("dev");
   });
-  it("sem sessões, ou com a última já concluída: a primeira em aberto", () => {
-    expect(trilhaSugerida(tracks, [], { dev: emAberto, ia: emAberto })).toBe("dev");
-    expect(trilhaSugerida(tracks, [sessao("dev")], { dev: fim, ia: emAberto })).toBe("ia");
-  });
-  it("tudo concluído: a primeira; sem trilhas: nenhuma", () => {
-    expect(trilhaSugerida(tracks, [], { dev: fim, ia: fim })).toBe("dev");
-    expect(trilhaSugerida([], [], {})).toBeNull();
+  it("sem trilhas, nenhuma", () => {
+    expect(trilhaSugerida([], [])).toBeNull();
   });
 });

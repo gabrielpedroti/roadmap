@@ -13,6 +13,7 @@ const INICIO = Date.parse("2027-01-04T12:00:00Z");
 // foco de 25 min na trilha "dev", rodando desde INICIO
 const focoRodando: EstadoSalvo = {
   trilhaId: "dev",
+  assunto: { id: "i1", titulo: "Listas" },
   focoMin: 25,
   pausaMin: 5,
   extraMs: 0,
@@ -35,6 +36,14 @@ describe("lerEstado", () => {
 
   it("volta igual ao que foi gravado", () => {
     expect(ler(focoRodando)).toEqual(focoRodando);
+  });
+
+  it("formato antigo, sem assunto, volta com a trilha em geral", () => {
+    expect(ler({ ...focoRodando, assunto: undefined })?.assunto).toBeNull();
+  });
+
+  it("sem a trilha, o assunto também sai", () => {
+    expect(ler({ ...focoRodando, trilhaId: "apagada" })?.assunto).toBeNull();
   });
 
   it("trilha que não existe mais volta desmarcada", () => {

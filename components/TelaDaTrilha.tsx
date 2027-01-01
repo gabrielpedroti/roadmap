@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { blocosConcluidos, itensPorBloco } from "@/lib/progress";
 import { semEmoji } from "@/lib/texto";
 import { varsDaTrilha } from "@/lib/tons";
-import type { Block, Check, Item, ItemGroup, Track } from "@/lib/types";
+import type { Block, Check, Item, ItemGroup, Track, UserSettings } from "@/lib/types";
 import { Abas } from "./Abas";
 import { Barra, destinosDasAbas } from "./Barra";
 import { FaixaExemplo } from "./FaixaExemplo";
@@ -23,6 +23,7 @@ export function TelaDaTrilha({
   groups,
   items,
   checks,
+  settings,
 }: {
   slug: string;
   user: { id: string; email?: string } | null;
@@ -32,6 +33,7 @@ export function TelaDaTrilha({
   groups: ItemGroup[];
   items: Item[];
   checks: Check[];
+  settings: UserSettings; // os tempos do pomodoro
 }) {
   const trilha = tracks.find((t) => t.slug === slug);
   if (!trilha) notFound();
@@ -98,6 +100,7 @@ export function TelaDaTrilha({
       <main className="conteudo">
         <ListaBlocos
           trilha={{
+            id: trilha.id,
             slug: trilha.slug,
             nome: semEmoji(trilha.nome),
             descricao: trilha.descricao ? semEmoji(trilha.descricao) : null,
@@ -106,6 +109,15 @@ export function TelaDaTrilha({
           feitosIniciais={[...feitos]}
           concluidosForaDaTrilha={concluidosForaDaTrilha}
           userId={user?.id ?? null}
+          // o foco em curso pode ser de outra trilha: a barra mostra a certa
+          trilhasDoFoco={tracks.map((t) => ({
+            id: t.id,
+            nome: semEmoji(t.nome),
+            cor: t.cor,
+            href: "",
+            proximo: null,
+          }))}
+          settings={settings}
           exemplo={exemplo}
         />
       </main>

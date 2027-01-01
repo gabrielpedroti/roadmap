@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { useRouter } from "next/navigation";
 import {
   baseAoEstender,
@@ -14,6 +14,7 @@ import {
   lerEstado,
   outraAbaMudou,
   retomar,
+  type Assunto,
   type EstadoSalvo,
 } from "@/lib/pomodoro";
 import { createClient } from "@/lib/supabase/client";
@@ -27,13 +28,12 @@ import { usePopover } from "./usePopover";
 import { Anel, type Subida } from "./pomodoro/Anel";
 import { BotaoEstender } from "./pomodoro/BotaoEstender";
 import { PopoverFocoCustom } from "./pomodoro/PopoverFocoCustom";
-import { ProximoPasso } from "./pomodoro/ProximoPasso";
-import { TrocarTrilha, type TrilhaDoFoco } from "./pomodoro/TrocarTrilha";
+import { EmFoco, type TrilhaDoFoco } from "./pomodoro/EmFoco";
 
-// O destaque da Home: o próximo item da trilha escolhida, com o pomodoro
-// preso a ele, e o cartão "Trocar de trilha" logo depois (os dois dividem o
-// mesmo estado; a grade da Home posiciona cada um).
-// - "Sem trilha" = foco avulso, que conta mas não registra
+// O pomodoro, com dois desenhos e um relógio só:
+// - na Home, o destaque: escolhe a trilha (clicar na escolhida DESMARCA, foco
+//   sem registro) e, se quiser, um assunto dela;
+// - na tela da trilha (`doca`), uma barra no pé, aberta pelo play dos itens.
 // - O MODO é definido por quais TEMPOS estão selecionados (clicar no tempo
 //   selecionado o DESMARCA):
 //     · foco e pausa selecionados → automático (foco → pausa → ...)
@@ -88,27 +88,37 @@ function tocarBip(vezes: number) {
   }
 }
 
+// o que a tela da trilha pode pedir ao relógio
+export type ControleDoPomodoro = {
+  estudar: (trilhaId: string, assunto: Assunto) => void;
+};
+
 export function Pomodoro({
   trilhas,
   sugerida,
-  streakDias,
-  chamaAcesa,
+  streakDias = 0,
+  chamaAcesa = false,
   settings,
   userId,
   exemplo = false,
+  doca = false,
+  ref,
 }: {
   trilhas: TrilhaDoFoco[];
   sugerida: string | null; // a trilha com que a Home começa (lib/proximo.ts)
-  streakDias: number;
-  chamaAcesa: boolean;
+  streakDias?: number;
+  chamaAcesa?: boolean;
   settings: UserSettings;
   userId: string | null; // null = visitante (timer funciona, não salva)
   exemplo?: boolean; // na demonstração (/exemplo)
+  doca?: boolean; // na tela da trilha: só a barra do pé
+  ref?: Ref<ControleDoPomodoro>;
 }) {
   const router = useRouter();
   const chave = exemplo ? CHAVE_EXEMPLO : CHAVE_STORAGE;
 
   const [trilhaId, setTrilhaId] = useState<string | null>(sugerida);
+  const [assunto, setAssunto] = useState<Assunto | null>(null);
   const [focoMin, setFocoMin] = useState<number | null>(
     settings.pomodoro_foco_min
   );
@@ -193,6 +203,7 @@ export function Pomodoro({
   function salvarEstado(extra?: Partial<EstadoSalvo>) {
     const estado: EstadoSalvo = {
       trilhaId,
+      assunto,
       focoMin,
       pausaMin,
       extraMs,
@@ -396,6 +407,7 @@ export function Pomodoro({
   // outra aba). Não grava nada: quem chama decide
   function aplicarEstado(e: EstadoSalvo) {
     setTrilhaId(e.trilhaId);
+    setAssunto(e.assunto);
     setFocoMin(e.focoMin);
     setPausaMin(e.pausaMin);
     setExtraMs(e.extraMs);
@@ -432,7 +444,10 @@ export function Pomodoro({
     // gravada só importa no meio de um ciclo (senão a tela trocaria de cor
     // logo depois de abrir)
     const noMeio = estado.rodando || estado.inicioFoco !== null || estado.fase === "pausa";
-    if (!noMeio && !focoTerminado) setTrilhaId(sugerida);
+    if (!noMeio && !focoTerminado) {
+      setTrilhaId(sugerida);
+      setAssunto(null); // cada dia começa sem assunto imposto
+    }
     if (estado === salvo || estado.rodando) return; // nada terminou
 
     // a fase terminou com a página fechada: grava o relógio já parado. Sem
@@ -581,15 +596,53 @@ export function Pomodoro({
   }
   const temposTravados = rodando || focoPausado;
 
-  // traz a trilha para o destaque; null = foco sem trilha
-  function escolherTrilha(id: string | null) {
+  // clicar na trilha seleciona; clicar de novo DESMARCA (foco sem trilha).
+  // O assunto é da trilha, então sai junto
+  function alternarTrilha(id: string) {
     if (rodando && fase === "foco") return avisarTrava("trilha"); // não troca no meio de um foco
-    setAviso(null);
-    setTrilhaId(id);
-    salvarEstado({ trilhaId: id });
-    // a linha clicada sai da lista; no celular isto também sobe até o destaque
-    focarPrimario();
+    const nova = trilhaId === id ? null : id;
+    setTrilhaId(nova);
+    setAssunto(null);
+    salvarEstado({ trilhaId: nova, assunto: null });
   }
+
+  // o assunto é só o nome do que se estuda (a sessão conta para a trilha):
+  // pode mudar até com o relógio rodando
+  function definirAssunto(novo: Assunto | null) {
+    setAssunto(novo);
+    salvarEstado({ assunto: novo });
+    focarPrimario(); // o link clicado sai da tela
+  }
+
+  // O play de um item, na tela da trilha `id`
+  function estudar(id: string, novo: Assunto) {
+    setConfirmarCurta(null);
+    if (inicioFoco.current !== null) {
+      // já há um foco (rodando ou pausado): na mesma trilha, muda o assunto e
+      // segue contando; de outra trilha, o tempo dela não pode mudar de dono
+      if (trilhaId !== id) {
+        setAviso(`Há um foco em andamento em ${nomeDaTrilha(trilhaId) || "outra trilha"}. Conclua antes.`);
+        return;
+      }
+      if (!rodando) fimEm.current = Date.now() + restanteMs;
+      setRodando(true);
+      setAviso(null);
+      setAssunto(novo);
+      salvarEstado({ rodando: true, fimEm: fimEm.current, assunto: novo });
+      return;
+    }
+    // parado ou numa pausa: começa um foco novo
+    inicioFoco.current = new Date().toISOString();
+    setTrilhaId(id);
+    setAssunto(novo);
+    setFocoMin(focoSeguro); // quem estava em "só pausa" ganha o foco padrão
+    setAviso(null);
+    prepararFase("foco", focoSeguro * 60_000, {
+      rodando: true,
+      salvar: { trilhaId: id, assunto: novo, focoMin: focoSeguro },
+    });
+  }
+  useImperativeHandle(ref, () => ({ estudar }));
 
   // clicar num tempo de foco: seleciona; clicar no já selecionado DESMARCA
   function escolherFoco(min: number) {
@@ -681,13 +734,138 @@ export function Pomodoro({
     conteudo: String(m),
   }));
 
+  const tempo = `${String(minutos).padStart(2, "0")}:${String(segundos).padStart(2, "0")}`;
+  const rotuloFase = rotuloDaFase({ fase, rodando, decorridoMs, restanteMs, baseMs });
+  const estiloDaTrilha = atual ? varsDaTrilha(atual.cor) : undefined;
+
+  // Ações: mudam conforme o estado do ciclo. Depois de cada uma, o foco vai
+  // para o botão principal que tomou o lugar
+  const acoes = confirmarCurta !== null ? (
+      <div className="confirma">
+        {/* a pergunta descreve os dois botões: o foco vai direto para
+            Registrar e o leitor de tela lê o contexto junto */}
+        <p id={idPergunta}>
+          Você estudou só <b>{confirmarCurta} min</b> nesta sessão. Quer
+          registrar mesmo assim?
+        </p>
+        <div className="acoes">
+          <button
+            type="button"
+            className="btn btn-sec btn-p"
+            aria-describedby={idPergunta}
+            onClick={() => {
+              descartarCurta();
+              focarPrimario();
+            }}
+          >
+            Descartar
+          </button>
+          <button
+            type="button"
+            className="btn btn-prim btn-p"
+            aria-describedby={idPergunta}
+            onClick={() => {
+              salvarEConcluir(confirmarCurta);
+              focarPrimario();
+            }}
+          >
+            Registrar
+          </button>
+        </div>
+      </div>
+    ) : (
+      <div className="acoes" ref={acoesRef}>
+        {/* o botão principal muda de nome conforme o estado:
+            parado → Iniciar · rodando → Pausar · pausado → Retomar */}
+        <button
+          type="button"
+          className="btn btn-prim"
+          onClick={() => {
+            iniciarOuPausar();
+            focarPrimario();
+          }}
+        >
+          <Icone nome={rodando ? "pausa" : "play"} />
+          {rodando
+            ? "Pausar"
+            : emAndamento
+              ? "Retomar"
+              : fase === "foco"
+                ? "Começar a estudar"
+                : "Iniciar"}
+        </button>
+        {/* rodando no foco: "+ tempo"; pausado no meio: Concluir */}
+        {rodando && fase === "foco" && <BotaoEstender onAdd={estender} />}
+        {!rodando && emAndamento && (
+          <button
+            type="button"
+            className="btn btn-sec"
+            title={fase === "pausa" ? "Encerrar a pausa" : "Encerrar e salvar o tempo estudado"}
+            onClick={() => {
+              concluir();
+              focarPrimario();
+            }}
+          >
+            <Icone nome="parar" />
+            Concluir
+          </button>
+        )}
+      </div>
+    );
+
+  // Na tela da trilha: uma barra no pé, que só aparece quando há o que
+  // mostrar (relógio em curso ou um aviso). O play dos itens chama `estudar`
+  if (doca) {
+    const emCurso = rodando || emAndamento || confirmarCurta !== null;
+    return (
+      <>
+        {(emCurso || aviso) && (
+          <section
+            className={atual ? "agora doca com-cor" : "agora doca"}
+            style={estiloDaTrilha}
+            aria-label="Pomodoro"
+            ref={mioloRef}
+          >
+            {emCurso && (
+              <p className="doca-tempo tab" role="timer" aria-label="Tempo restante">
+                {tempo}
+              </p>
+            )}
+            <div className="doca-txt">
+              <p className="doca-assunto">
+                {assunto?.titulo ?? (atual ? `Foco em ${atual.nome}` : "Foco sem trilha")}
+              </p>
+              <p className="doca-nota">{aviso ?? (legenda || rotuloFase)}</p>
+            </div>
+            {acoes}
+            {!emCurso && (
+              <button
+                type="button"
+                className="btn-icone"
+                aria-label="Fechar o pomodoro"
+                onClick={() => setAviso(null)}
+              >
+                <Icone nome="x" />
+              </button>
+            )}
+          </section>
+        )}
+        {/* sempre no DOM: o leitor de tela só anuncia mudanças de uma região
+            que já existia */}
+        <p className="sr" role="status">
+          {aviso ?? ""}
+        </p>
+      </>
+    );
+  }
+
   return (
     <>
       {/* o destaque, pintado na cor da trilha (.com-cor e varsDaTrilha no
           MESMO elemento); sem trilha, é um cartão comum */}
       <section
         className={atual ? "agora com-cor" : "agora"}
-        style={atual ? varsDaTrilha(atual.cor) : undefined}
+        style={estiloDaTrilha}
         data-andamento={emAndamento || rodando ? "" : undefined}
         aria-labelledby="t-foco"
       >
@@ -699,88 +877,24 @@ export function Pomodoro({
               {streakDias} {streakDias === 1 ? "dia" : "dias"}
             </p>
           )}
-          <ProximoPasso
+          <Segmentado
+            modo="desmarcavel"
+            className="seg-trilha"
+            ariaLabel="Trilha do foco"
+            opcoes={trilhas.map((t) => ({ valor: t.id, conteudo: t.nome, titulo: t.nome }))}
+            valor={trilhaId}
+            travado={rodando && fase === "foco"}
+            onEscolher={alternarTrilha}
+          />
+          <EmFoco
             idTitulo="t-foco"
             trilha={atual}
-            proximo={atual?.proximo ?? null}
-            comDados={comDados}
+            assunto={assunto}
+            onAssunto={definirAssunto}
           />
 
           <div className="agora-controles">
-            {/* Ações: mudam conforme o estado do ciclo. Depois de cada uma, o
-                foco vai para o botão principal que tomou o lugar */}
-            {confirmarCurta !== null ? (
-              <div className="confirma">
-                {/* a pergunta descreve os dois botões: o foco vai direto para
-                    Registrar e o leitor de tela lê o contexto junto */}
-                <p id={idPergunta}>
-                  Você estudou só <b>{confirmarCurta} min</b> nesta sessão. Quer
-                  registrar mesmo assim?
-                </p>
-                <div className="acoes">
-                  <button
-                    type="button"
-                    className="btn btn-sec btn-p"
-                    aria-describedby={idPergunta}
-                    onClick={() => {
-                      descartarCurta();
-                      focarPrimario();
-                    }}
-                  >
-                    Descartar
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-prim btn-p"
-                    aria-describedby={idPergunta}
-                    onClick={() => {
-                      salvarEConcluir(confirmarCurta);
-                      focarPrimario();
-                    }}
-                  >
-                    Registrar
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="acoes" ref={acoesRef}>
-                {/* o botão principal muda de nome conforme o estado:
-                    parado → Iniciar · rodando → Pausar · pausado → Retomar */}
-                <button
-                  type="button"
-                  className="btn btn-prim"
-                  onClick={() => {
-                    iniciarOuPausar();
-                    focarPrimario();
-                  }}
-                >
-                  <Icone nome={rodando ? "pausa" : "play"} />
-                  {rodando
-                    ? "Pausar"
-                    : emAndamento
-                      ? "Retomar"
-                      : fase === "foco"
-                        ? "Começar a estudar"
-                        : "Iniciar"}
-                </button>
-                {/* rodando no foco: "+ tempo"; pausado no meio: Concluir */}
-                {rodando && fase === "foco" && <BotaoEstender onAdd={estender} />}
-                {!rodando && emAndamento && (
-                  <button
-                    type="button"
-                    className="btn btn-sec"
-                    title={fase === "pausa" ? "Encerrar a pausa" : "Encerrar e salvar o tempo estudado"}
-                    onClick={() => {
-                      concluir();
-                      focarPrimario();
-                    }}
-                  >
-                    <Icone nome="parar" />
-                    Concluir
-                  </button>
-                )}
-              </div>
-            )}
+            {acoes}
 
             <div className="tempos">
               {/* rótulo e opções juntos: quebram de linha em par */}
@@ -847,23 +961,15 @@ export function Pomodoro({
 
         <div className="relogio-vaga">
           <Anel
-            tempo={`${String(minutos).padStart(2, "0")}:${String(segundos).padStart(2, "0")}`}
+            tempo={tempo}
             fase={fase}
-            rotuloFase={rotuloDaFase({ fase, rodando, decorridoMs, restanteMs, baseMs })}
+            rotuloFase={rotuloFase}
             off={off}
             corDaTrilha={atual?.cor ?? null}
             subindo={subida?.modo ?? null}
           />
         </div>
       </section>
-
-      <TrocarTrilha
-        trilhas={trilhas}
-        atual={trilhaId}
-        travado={rodando && fase === "foco"}
-        comDados={comDados}
-        onEscolher={escolherTrilha}
-      />
 
       {/* a folha fica fora da section do cartão */}
       {userId && (
