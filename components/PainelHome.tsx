@@ -1,6 +1,7 @@
-import Link from "next/link";
 import { AUTOR } from "@/lib/autor";
+import { estadoDaChama } from "@/lib/chama";
 import { itensPorBloco, progressoDaTrilha } from "@/lib/progress";
+import { proximoPasso, trilhaSugerida } from "@/lib/proximo";
 import { itensParaRever } from "@/lib/revisao";
 import {
   calcularStreak,
@@ -10,7 +11,6 @@ import {
   minutosPorDia,
 } from "@/lib/streak";
 import { semEmoji } from "@/lib/texto";
-import { varsDaTrilha } from "@/lib/tons";
 import type {
   Block,
   Check,
@@ -23,18 +23,15 @@ import type {
 import { Abas } from "./Abas";
 import { Apresentacao } from "./Apresentacao";
 import { Barra, destinosDasAbas } from "./Barra";
-import { BarraProgresso } from "./BarraProgresso";
 import { Constancia } from "./Constancia";
 import { FaixaExemplo } from "./FaixaExemplo";
-import { Icone } from "./Icone";
 import { Pomodoro } from "./Pomodoro";
 import { RevisaoHoje } from "./RevisaoHoje";
 import { UltimasSessoes } from "./UltimasSessoes";
 
-// Home (visual aprovado: .agents/context/mockup-apple/apple.html):
-// Trilhas em cima à esquerda, Constância embaixo dela e o Pomodoro à
-// direita; no computador a Home inteira cabe na altura da janela.
-// Últimas sessões fica recolhida no rodapé.
+// Home "próximo passo" (direção escolhida pelo Gabriel em jan/2027): em cima,
+// o que estudar agora, com o pomodoro; embaixo, as outras trilhas, o que
+// rever e a constância. Últimas sessões fica recolhida no rodapé.
 // Três públicos, a mesma tela:
 // - dono logado (`user`): os dados dele, tudo grava;
 // - visitante: vê o plano e usa o pomodoro, com a apresentação no topo;
@@ -65,12 +62,25 @@ export function PainelHome({
 
   // progresso de cada trilha (regra 30/70, média ponderada)
   const porBloco = itensPorBloco(blocks, groups, items, feitos);
+  const base = exemplo ? "/exemplo" : "";
   const trilhas = tracks.map((t) => {
     const listas = blocks
       .filter((b) => b.track_id === t.id)
       .map((b) => porBloco.get(b.id) ?? []);
-    return { ...t, progresso: progressoDaTrilha(listas) };
+    return {
+      id: t.id,
+      nome: semEmoji(t.nome),
+      cor: t.cor,
+      href: `${base}/trilha/${t.slug}`,
+      pct: Math.round(progressoDaTrilha(listas) * 100),
+      proximo: proximoPasso(t.id, { tracks, blocks, groups, items }, feitos),
+    };
   });
+  const sugerida = trilhaSugerida(
+    tracks,
+    sessoes,
+    Object.fromEntries(trilhas.map((t) => [t.id, t.proximo]))
+  );
 
   // streak e metas (zerados para visitante)
   const hoje = hojeSP();
@@ -80,6 +90,12 @@ export function PainelHome({
     historicoMin: settings.streak_min_historico, // mínimo não-retroativo
     diasQueContam: settings.dias_que_contam,
     hoje,
+  });
+  const chama = estadoDaChama({
+    hoje,
+    minutosHoje: porDia.get(hoje) ?? 0,
+    minimo: settings.streak_min_diario_min,
+    diasQueContam: settings.dias_que_contam,
   });
   const trilhasInfo = Object.fromEntries(
     tracks.map((t) => [t.id, { nome: t.nome, cor: t.cor }])
@@ -100,7 +116,6 @@ export function PainelHome({
   }));
 
   // as mesmas abas no topo (Barra) e no pé (celular)
-  const base = exemplo ? "/exemplo" : "";
   const destinos = destinosDasAbas(tracks, "home", base);
 
   return (
@@ -130,48 +145,18 @@ export function PainelHome({
             </p>
           </section>
         ) : (
-          // a ordem de leitura (e do Tab) é Trilhas, Constância, Pomodoro em
-          // todos os tamanhos; só a posição visual muda (CSS da .painel-grade).
-          // Decisão da spec (§5.1): no celular o Pomodoro aparece em cima,
-          // mas o foco continua seguindo esta ordem
+          // a ordem de leitura (e do Tab) é a mesma da tela em todo tamanho
           <div className="painel-grade">
-            <section className="cartao trilhas" aria-labelledby="t-trilhas">
-              <div className="cartao-cab">
-                <h2 className="cartao-titulo" id="t-trilhas">
-                  Trilhas
-                </h2>
-              </div>
-              <ul className="lista-trilhas">
-                {trilhas.map((t) => (
-                  <li key={t.id}>
-                    {/* sem bolinha: a cor vai no nome (--tom) e na barra */}
-                    <Link
-                      href={`${base}/trilha/${t.slug}`}
-                      className="trilha-linha com-cor"
-                      style={varsDaTrilha(t.cor)}
-                    >
-                      <span className="trilha-nome">{semEmoji(t.nome)}</span>
-                      {comDados ? (
-                        <span className="trilha-pct tab">
-                          {Math.round(t.progresso * 100)}%
-                        </span>
-                      ) : (
-                        <span className="trilha-pct">
-                          <span aria-hidden="true">—</span>
-                          <span className="sr">sem progresso salvo</span>
-                        </span>
-                      )}
-                      <Icone nome="chev-dir" />
-                      <BarraProgresso fracao={comDados ? t.progresso : 0} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              {!comDados && (
-                <p className="dica">Abra uma trilha para ver os blocos e os itens.</p>
-              )}
-            </section>
-
+            <Pomodoro
+              trilhas={trilhas}
+              sugerida={sugerida}
+              streakDias={streak}
+              chamaAcesa={chama.acesa}
+              settings={settings}
+              userId={user?.id ?? null}
+              exemplo={exemplo}
+            />
+            {comDados && <RevisaoHoje itens={paraRever} userId={user?.id ?? null} />}
             <Constancia
               comDados={comDados}
               hoje={hoje}
@@ -188,25 +173,15 @@ export function PainelHome({
               trilhas={tracks}
               userId={user?.id ?? null}
             />
-
-            <Pomodoro
-              trilhas={tracks}
-              settings={settings}
-              userId={user?.id ?? null}
-              exemplo={exemplo}
-            />
           </div>
         )}
 
         {comDados && (
-          <>
-            <RevisaoHoje itens={paraRever} userId={user?.id ?? null} />
-            <UltimasSessoes
-              sessoes={sessoes.slice(0, 8)}
-              trilhasInfo={trilhasInfo}
-              hoje={hoje}
-            />
-          </>
+          <UltimasSessoes
+            sessoes={sessoes.slice(0, 8)}
+            trilhasInfo={trilhasInfo}
+            hoje={hoje}
+          />
         )}
       </main>
 

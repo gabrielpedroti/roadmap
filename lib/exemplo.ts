@@ -20,7 +20,8 @@ import {
 } from "./types";
 
 // quanto de cada trilha já está feito, na ordem das trilhas
-const FRACOES = [0.38, 0.24, 0.3];
+// (em Dev, falta só o projeto do bloco 2)
+const FRACOES = [0.4, 0.24, 0.3];
 // minutos por dia, de hoje para trás (repete). O 0 é o dia que quebra o streak
 const MINUTOS = [50, 75, 25, 50, 90, 50, 25, 75, 50, 50, 25, 90, 0, 50];
 const DIAS_DE_SESSAO = 42;

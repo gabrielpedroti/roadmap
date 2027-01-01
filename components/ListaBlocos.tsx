@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { blocoInicial, fonteDoGrupo, fonteEfetiva, textoDoPct } from "@/lib/blocos";
+import { NOME_DA_PLATAFORMA } from "@/lib/plataformas";
 import {
   blocoConcluido,
   blocoDesbloqueado,
@@ -66,14 +67,15 @@ function varsDaMarca(marca: Marca): CSSProperties {
   } as CSSProperties;
 }
 
-// Nome e marca de cada plataforma nos chips de "onde estudar"
-const PLATAFORMAS: Record<Plataforma, { nome: string; marca: Marca }> = {
-  alura: { nome: "Alura", marca: "alura" },
-  puc: { nome: "PUC", marca: "pucpr" },
-  dio: { nome: "DIO", marca: "dio" },
-  anthropic: { nome: "Anthropic", marca: "claude" },
-  fiap: { nome: "FIAP", marca: "fiap" },
-  hackerrank: { nome: "HackerRank", marca: "hackerrank" },
+// Marca de cada plataforma nos chips de "onde estudar" (o nome está em
+// lib/plataformas.ts)
+const PLATAFORMAS: Record<Plataforma, Marca> = {
+  alura: "alura",
+  puc: "pucpr",
+  dio: "dio",
+  anthropic: "claude",
+  fiap: "fiap",
+  hackerrank: "hackerrank",
 };
 
 // A tag de cada item sai da FONTE dele (vem do banco) — nada de adivinhar
@@ -132,6 +134,9 @@ export function ListaBlocos({
 }) {
   const router = useRouter();
   const [feitos, setFeitos] = useState(() => new Set(feitosIniciais));
+  // o que já estava feito ao ABRIR a tela: é só isso que fica recolhido. Um
+  // item marcado agora continua à vista (dá para conferir e desfazer)
+  const [feitosAoAbrir] = useState(() => new Set(feitosIniciais));
   // bloco que começa escolhido (largo) e aberto (acordeão)
   const [inicial] = useState(() =>
     blocoInicial(
@@ -297,6 +302,7 @@ export function ListaBlocos({
                   largo={largo}
                   logado={!somenteLeitura}
                   feitos={feitos}
+                  feitosAoAbrir={feitosAoAbrir}
                   itemComErro={erroItem?.itemId ?? null}
                   onAlternarAberto={() => alternarAberto(bloco.id)}
                   onAlternarItem={alternarItem}
@@ -371,6 +377,7 @@ function CartaoDoBloco({
   largo,
   logado,
   feitos,
+  feitosAoAbrir,
   itemComErro,
   onAlternarAberto,
   onAlternarItem,
@@ -383,6 +390,7 @@ function CartaoDoBloco({
   largo: boolean;
   logado: boolean;
   feitos: Set<string>;
+  feitosAoAbrir: Set<string>;
   itemComErro: string | null;
   onAlternarAberto: () => void;
   onAlternarItem: (item: Item, bloqueado: boolean) => void;
@@ -394,6 +402,18 @@ function CartaoDoBloco({
     !info.prereqOk ? bloco.prereqRotulo : null,
     !info.crossOk ? bloco.crossRotulo : null,
   ].filter((r): r is string => r !== null);
+
+  // Concluídos recolhidos: o que falta aparece primeiro. Num bloco que já
+  // estava 100% não há o que destacar, então a lista vem inteira
+  const [mostrarFeitos, setMostrarFeitos] = useState(false);
+  const itens = bloco.grupos.flatMap((g) => g.itens);
+  const recolhiveis = itens.some((i) => i.tipo !== "optional" && !feitosAoAbrir.has(i.id))
+    ? itens.filter((i) => feitosAoAbrir.has(i.id) && feitos.has(i.id))
+    : [];
+  const escondidos = new Set(mostrarFeitos ? [] : recolhiveis.map((i) => i.id));
+  const grupos = bloco.grupos
+    .map((g) => ({ ...g, visiveis: g.itens.filter((i) => !escondidos.has(i.id)) }))
+    .filter((g) => g.visiveis.length > 0 || g.itens.length === 0);
   const classes = ["bloco", bloqueado && "bloqueado", escolhido && "sel"]
     .filter(Boolean)
     .join(" ");
@@ -449,7 +469,18 @@ function CartaoDoBloco({
 
       <div className="bloco-corpo" id={`bloco-${bloco.id}-c`}>
         {bloco.descricao && <p className="bloco-desc">{semEmoji(bloco.descricao)}</p>}
-        {bloco.grupos.map((grupo) => {
+        {recolhiveis.length > 0 && (
+          <button
+            type="button"
+            className="feitos-botao"
+            aria-expanded={mostrarFeitos}
+            onClick={() => setMostrarFeitos(!mostrarFeitos)}
+          >
+            <Icone nome="chev-dir" />
+            {recolhiveis.length === 1 ? "1 item concluído" : `${recolhiveis.length} itens concluídos`}
+          </button>
+        )}
+        {grupos.map((grupo) => {
           // todos com a mesma fonte: a tag sobe para o título do grupo
           const fonteGrupo = fonteDoGrupo(grupo.itens);
           const tagGrupo = fonteGrupo ? TAGS_FONTE[fonteGrupo] : null;
@@ -462,7 +493,7 @@ function CartaoDoBloco({
                 {tagGrupo && <Tag texto={tagGrupo.texto} marca={tagGrupo.marca} />}
               </h3>
               <ul className="lista">
-                {grupo.itens.map((item) => (
+                {grupo.visiveis.map((item) => (
                   <LinhaItem
                     key={item.id}
                     item={item}
@@ -543,13 +574,13 @@ function Tag({ id, texto, marca }: { id?: string; texto: string; marca?: Marca }
 // Chip de "onde estudar": Alura · Trilha: Nome  |  Alura · Nome (curso)
 // |  PUC · Nome (matéria). A palavra "Trilha:" só aparece pra trilha.
 function ChipOndeEstudar({ fonte }: { fonte: OndeEstudar }) {
-  const p = PLATAFORMAS[fonte.plataforma];
+  const marca = PLATAFORMAS[fonte.plataforma];
   // plataforma que o banco já tem mas este código ainda não conhece (migration
   // rodada antes do deploy): esconde o chip em vez de derrubar a página
-  if (!p) return null;
+  if (!marca) return null;
   return (
-    <span className="chip com-marca" style={varsDaMarca(p.marca)}>
-      <b>{p.nome}</b>
+    <span className="chip com-marca" style={varsDaMarca(marca)}>
+      <b>{NOME_DA_PLATAFORMA[fonte.plataforma]}</b>
       <span aria-hidden="true">·</span>
       {fonte.tipo === "trilha" ? `Trilha: ${semEmoji(fonte.nome)}` : semEmoji(fonte.nome)}
     </span>

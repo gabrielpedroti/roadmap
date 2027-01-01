@@ -7,11 +7,10 @@ import { createClient } from "@/lib/supabase/client";
 import { semEmoji } from "@/lib/texto";
 import { varsDaTrilha } from "@/lib/tons";
 import { ErroForm } from "./ErroForm";
-import { Icone } from "./Icone";
 
-// "Para rever hoje": os conceitos marcados há alguns dias voltam com uma
-// pergunta (regras em lib/revisao.ts). Recolhido, no rodapé da Home, como as
-// Últimas sessões; sem nada para rever, nem aparece.
+// Cartão "Para rever hoje": os conceitos marcados há alguns dias voltam com
+// uma pergunta (regras em lib/revisao.ts). "Rever" abre a pergunta daquele
+// item no lugar da lista, para o cartão não mudar de tamanho.
 
 export type ItemParaRever = {
   id: string;
@@ -21,7 +20,7 @@ export type ItemParaRever = {
   revisoes: number;
 };
 
-const MOSTRAR = 5; // de cada vez, para a fila não assustar
+const MOSTRAR = 3; // de cada vez, para a fila não assustar
 
 export function RevisaoHoje({
   itens,
@@ -31,19 +30,25 @@ export function RevisaoHoje({
   userId: string | null;
 }) {
   const router = useRouter();
-  const [aberto, setAberto] = useState(false);
+  const [abertoId, setAbertoId] = useState<string | null>(null);
   const [respondidos, setRespondidos] = useState<Set<string>>(new Set());
   const [erro, setErro] = useState(false);
-  const botaoRef = useRef<HTMLButtonElement>(null);
+  const tituloRef = useRef<HTMLHeadingElement>(null);
 
   const fila = itens.filter((i) => !respondidos.has(i.id));
-  if (itens.length === 0) return null;
+  const aberto = fila.find((i) => i.id === abertoId) ?? null;
+
+  // o botão clicado some da tela: o foco do teclado vai para o título do cartão
+  function abrir(id: string | null) {
+    setErro(false);
+    setAbertoId(id);
+    tituloRef.current?.focus();
+  }
 
   async function responder(item: ItemParaRever, lembrou: boolean) {
     // otimista: sai da fila na hora e volta se a gravação falhar
-    setErro(false);
+    abrir(null);
     setRespondidos((atual) => new Set(atual).add(item.id));
-    botaoRef.current?.focus(); // o botão clicado some junto com o item
     if (!userId) return;
 
     const { error } = await createClient()
@@ -68,66 +73,61 @@ export function RevisaoHoje({
   }
 
   return (
-    <div className="sessoes">
-      <button
-        ref={botaoRef}
-        type="button"
-        className="sessoes-botao"
-        aria-expanded={aberto}
-        aria-controls="lista-revisao"
-        onClick={() => setAberto(!aberto)}
-      >
-        <Icone nome="chev-dir" />
-        Para rever hoje
-        <span className="sessoes-conta tab">{fila.length}</span>
-      </button>
-
-      <div className="sessoes-lista" id="lista-revisao" hidden={!aberto}>
-        <p className="revisao-como">
-          Explique em voz alta, sem olhar o material. Se travar, o item volta
-          em 3 dias; se lembrar, ele demora mais para voltar.
+    <section className="cartao rever" aria-labelledby="t-rever">
+      <div className="cartao-cab">
+        <h2 className="cartao-titulo" id="t-rever" ref={tituloRef} tabIndex={-1}>
+          Para rever hoje
+        </h2>
+        {/* sempre no DOM: o leitor de tela só anuncia mudanças de uma região
+            que já existia */}
+        <p className="cartao-nota tab" role="status">
+          {fila.length > 0 && `${fila.length} ${fila.length === 1 ? "item" : "itens"}`}
         </p>
-        <ul>
+      </div>
+
+      {aberto ? (
+        <div className="rever-item com-cor" style={varsDaTrilha(aberto.cor)}>
+          <p className="rever-trilha">{semEmoji(aberto.trilha)}</p>
+          <p className="rever-titulo">{semEmoji(aberto.titulo)}</p>
+          <p className="rever-como">
+            Explique em voz alta, sem olhar o material. Se travar, ele volta em
+            3 dias.
+          </p>
+          <div className="rever-acoes">
+            <button type="button" className="btn btn-sec btn-p" onClick={() => responder(aberto, false)}>
+              Ainda não
+            </button>
+            <button type="button" className="btn btn-tinta btn-p" onClick={() => responder(aberto, true)}>
+              Lembrei
+            </button>
+          </div>
+        </div>
+      ) : fila.length > 0 ? (
+        <ul className="rever-lista">
           {fila.slice(0, MOSTRAR).map((i) => (
-            <li key={i.id} className="revisao com-cor" style={varsDaTrilha(i.cor)}>
-              <span className="revisao-txt">
-                <span className="revisao-titulo">{semEmoji(i.titulo)}</span>
-                <span className="revisao-trilha">{semEmoji(i.trilha)}</span>
-              </span>
-              <span className="revisao-acoes">
-                <button
-                  type="button"
-                  className="btn btn-sec btn-p"
-                  aria-label={`Ainda não lembro: ${semEmoji(i.titulo)}`}
-                  onClick={() => responder(i, false)}
-                >
-                  Ainda não
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-tinta btn-p"
-                  aria-label={`Lembrei: ${semEmoji(i.titulo)}`}
-                  onClick={() => responder(i, true)}
-                >
-                  Lembrei
-                </button>
-              </span>
+            <li key={i.id}>
+              <span className="rever-nome">{semEmoji(i.titulo)}</span>
+              <button
+                type="button"
+                className="btn btn-sec btn-p"
+                aria-label={`Rever: ${semEmoji(i.titulo)}`}
+                onClick={() => abrir(i.id)}
+              >
+                Rever
+              </button>
             </li>
           ))}
         </ul>
-        {/* sempre no DOM: o leitor de tela só anuncia mudanças de uma região
-            que já existia */}
-        <p className="revisao-resto" role="status">
-          {fila.length === 0
+      ) : (
+        <p className="rever-vazio">
+          {itens.length > 0
             ? "Tudo revisto por hoje."
-            : fila.length > MOSTRAR
-              ? `E mais ${fila.length - MOSTRAR} depois destes.`
-              : ""}
+            : "Nada por hoje. O que você marca como feito volta aqui em 3, 10 e 30 dias, para não esquecer."}
         </p>
-        {erro && (
-          <ErroForm>Não deu para salvar. Confira a conexão e tente de novo.</ErroForm>
-        )}
-      </div>
-    </div>
+      )}
+      {erro && (
+        <ErroForm>Não deu para salvar. Confira a conexão e tente de novo.</ErroForm>
+      )}
+    </section>
   );
 }

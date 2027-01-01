@@ -1,9 +1,7 @@
 import { AbasEsqueleto, Forma } from "@/components/Esqueleto";
 
-// Carregando a Home: a moldura fica (barra com o título e a cápsula das
-// abas) e os cartões aparecem como esqueleto nos lugares reais — Trilhas e
-// Constância à esquerda, Pomodoro à direita (no celular, Pomodoro em cima e
-// as abas no pé, como na Home de verdade).
+// Carregando a Home: a moldura fica (barra e abas) e os cartões aparecem
+// como esqueleto nos lugares reais: o destaque em cima, três embaixo.
 export default function Carregando() {
   return (
     <div className="app app-painel">
@@ -15,29 +13,24 @@ export default function Carregando() {
         <span aria-hidden="true" />
       </header>
       <main className="conteudo miolo" aria-busy="true" aria-label="Carregando a Home">
-        <div className="esq-grade">
-          <div className="esq-coluna">
-            <div className="esq-cartao">
-              <Forma w={64} h={16} />
-              <Forma w="55%" h={14} />
-              <Forma h={6} redonda />
+        <div className="painel-grade">
+          <div className="agora esq-agora">
+            <div className="agora-miolo">
+              <Forma w={180} h={16} />
+              <Forma w="80%" h={44} />
+              <Forma w="60%" h={16} />
+              <Forma w={220} h={50} redonda />
+            </div>
+            <Forma w={240} className="esq-anel" />
+          </div>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="cartao esq-cartao">
+              <Forma w="50%" h={18} />
+              <Forma h={14} />
               <Forma w="70%" h={14} />
-              <Forma h={6} redonda />
+              <Forma w="85%" h={14} />
             </div>
-            <div className="esq-cartao">
-              <Forma w={96} h={16} />
-              <Forma w={120} h={34} />
-              <Forma h={6} redonda />
-              <Forma h={6} redonda />
-            </div>
-          </div>
-          <div className="esq-cartao esq-pomodoro">
-            <Forma w={84} h={16} className="esq-a-esquerda" />
-            <Forma w="90%" h={32} redonda />
-            <Forma w="min(150px, 70%)" className="esq-anel" />
-            <Forma w="80%" h={32} redonda />
-            <Forma w={140} h={44} redonda />
-          </div>
+          ))}
         </div>
       </main>
       <AbasEsqueleto posicao="pe" />

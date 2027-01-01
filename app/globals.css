@@ -405,71 +405,111 @@ ul, ol { list-style: none; padding: 0; }
 .tag-neutra { background: none; box-shadow: inset 0 0 0 1px var(--sep-forte); color: var(--ink-2); font-weight: 500; }
 
 /* 6. HOME ------------------------------------------------------------------- */
-/* Trilhas sobre Constância à esquerda; o Pomodoro à direita, nas duas linhas.
-   Abaixo de 980 px o Pomodoro sobe para o topo */
-.painel-grade { display: grid; gap: var(--vao); grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto 1fr; align-items: stretch; }
-.foco, .const { display: flex; flex-direction: column; }
-.painel-grade > .trilhas { grid-column: 1 / span 5; grid-row: 1; }
-.painel-grade > .const { grid-column: 1 / span 5; grid-row: 2; }
-.painel-grade > .foco { grid-column: 6 / -1; grid-row: 1 / span 2; }
+/* "Próximo passo": o destaque em cima, de ponta a ponta, e três cartões
+   embaixo (trocar de trilha, rever, constância). Visitante: dois cartões */
+.painel-grade { display: grid; gap: var(--vao); grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: stretch; }
+.painel-grade > * { grid-column: span 4; }
+.painel-grade > .agora { grid-column: 1 / -1; }
+[data-visitante] .painel-grade > .cartao { grid-column: span 6; }
+.const, .trocar, .rever { display: flex; flex-direction: column; }
+@media (min-width: 700px) { .app-painel .painel-grade { margin-top: 12px; } }
 @media (max-width: 979px) {
-  .painel-grade { grid-template-rows: none; }
-  .painel-grade > .foco { grid-column: 1 / -1; grid-row: 1; }
-  .painel-grade > .trilhas { grid-column: 1 / span 6; grid-row: 2; }
-  .painel-grade > .const { grid-column: 7 / -1; grid-row: 2; }
+  .painel-grade > .cartao { grid-column: span 6; }
+  .painel-grade > .const { grid-column: 1 / -1; }
+  [data-visitante] .painel-grade > .const { grid-column: span 6; }
 }
 @media (max-width: 699px) {
   .painel-grade { gap: 14px; }
-  .painel-grade > .trilhas, .painel-grade > .const { grid-column: 1 / -1; grid-row: auto; }
+  .painel-grade > .cartao, [data-visitante] .painel-grade > .cartao { grid-column: 1 / -1; }
 }
-@media (min-width: 700px) { .app-painel .painel-grade { margin-top: 12px; } }
+
+/* o destaque: pintado na cor da trilha, como o campo da tela dela. Sem
+   trilha, é um cartão comum */
+.agora { display: flex; align-items: center; gap: clamp(28px, 4vw, 56px); padding: clamp(22px, 3.4dvh, 40px) clamp(24px, 3.6vw, 48px); border-radius: var(--raio-folha); background: var(--surface); }
+.agora-miolo { flex: 1; min-width: 0; }
+.agora-streak { display: none; }
+.agora-linha { font-weight: 600; }
+.agora-titulo { margin-top: 8px; max-width: 20ch; font: 700 clamp(2.125rem, min(4.4vw, 7.2dvh), 3.625rem)/1.05 var(--fonte-titulo); letter-spacing: -0.026em; text-wrap: balance; overflow-wrap: anywhere; }
+.agora-titulo[data-longo] { max-width: 30ch; font-size: clamp(1.625rem, min(3vw, 5dvh), 2.5rem); line-height: 1.12; letter-spacing: -0.022em; }
+.agora-titulo:first-child { margin-top: 0; }
+/* a descrição inteira está na trilha: aqui, só o começo */
+.agora-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-top: 14px; max-width: 60ch; line-height: 1.47; }
+.agora-onde { margin-top: 10px; max-width: 64ch; font-size: .9375rem; line-height: 1.47; }
+.agora-onde b { margin-right: 4px; font-weight: 600; }
+.agora-link { display: inline-flex; align-items: center; min-height: max(30px, var(--alvo)); margin-top: 6px; font-size: .9375rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.agora-controles { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: clamp(14px, 2.6dvh, 24px); }
+.agora .pop { color: var(--ink); }
+
+/* sobre a cor da trilha: tudo na tinta do campo, que passa 4,5:1 contra ele
+   (lib/tons.ts). O ligado inverte: fundo na tinta, texto na cor do campo.
+   Os popovers (.pop) ficam de fora: são vidro, com as cores de sempre */
+.agora.com-cor { background: var(--campo); color: var(--campo-tinta); }
+.agora.com-cor :is(.tempo-rotulo, .tempo-rotulo.off, .modo, .aviso, .relogio-fase) { color: inherit; }
+.agora.com-cor .seg { --fill: color-mix(in srgb, var(--campo-tinta) 10%, transparent); --ink: var(--campo); --ink-2: var(--campo-tinta); --thumb: var(--campo-tinta); --thumb-sombra: none; }
+@media (hover: hover) {
+  .agora.com-cor .seg > button:not([aria-pressed="true"]):hover { color: var(--campo-tinta); background: color-mix(in srgb, var(--campo-tinta) 10%, transparent); }
+  .agora.com-cor .seg[data-travado] > button:hover { background: none; }
+}
+.agora.com-cor .acoes > .btn-prim { background: var(--campo-tinta); color: var(--campo); }
+.agora.com-cor :is(.acoes > .btn-sec, .estender > .btn-sec, .btn-icone) { background: color-mix(in srgb, var(--campo-tinta) 12%, transparent); color: var(--campo-tinta); }
+@media (hover: hover) {
+  .agora.com-cor .acoes > .btn-prim:hover:not(:disabled) { background: color-mix(in srgb, var(--campo-tinta) 90%, var(--campo)); }
+  .agora.com-cor :is(.acoes > .btn-sec, .estender > .btn-sec, .btn-icone):hover { background: color-mix(in srgb, var(--campo-tinta) 20%, transparent); color: var(--campo-tinta); }
+}
+.agora.com-cor .chama-cinza { stroke: var(--campo-tinta); }
+.agora.com-cor .relogio { --arco: var(--campo-tinta); --trilho: color-mix(in srgb, var(--campo-tinta) 28%, transparent); }
+.agora.com-cor :focus-visible { outline-color: var(--campo-tinta); }
+.agora.com-cor .pop :focus-visible { outline-color: var(--acao); }
 
 /* CABE NA TELA (computador e tablet deitado): a Home inteira na altura da
-   janela, sem rolar. As folgas encolhem com a altura (dvh) e o anel ocupa a
-   vaga que sobra no cartão do Pomodoro */
+   janela. As folgas encolhem com a altura (dvh) e o destaque fica com a sobra */
 @media (min-width: 980px) and (orientation: landscape) {
   .app-painel {
     --vao: clamp(12px, 2.2dvh, 20px);
-    --pad-v: clamp(14px, 2.6dvh, 24px);
-    --cab-mb: clamp(6px, 1.4dvh, 18px);
-    --linha-v: clamp(7px, 1.2dvh, 12px);
-    --linha-gap: clamp(4px, .9dvh, 8px);
-    --meta-l1-mb: clamp(5px, .9dvh, 8px);
-    --metas-m: clamp(8px, 1.6dvh, 22px);
-    --metas-gap: clamp(10px, 1.6dvh, 16px);
+    --pad-v: clamp(14px, 2.4dvh, 22px);
+    --cab-mb: clamp(4px, 1.2dvh, 12px);
+    --linha-v: clamp(6px, 1.1dvh, 10px);
+    --metas-m: clamp(8px, 1.6dvh, 18px);
     min-height: 100dvh; padding-bottom: clamp(6px, 1.2dvh, 16px);
   }
   .app-painel > .miolo { flex: 1; display: flex; flex-direction: column; }
-  .app-painel .painel-grade { flex: 1 0 auto; margin-top: clamp(4px, 1.2dvh, 12px); }
-  /* o herói da Constância fica com a sobra de altura do cartão e o número
-     cresce com ela; o mínimo é o bloco com o número mínimo */
-  .app-painel .const-topo { flex: 1 1 0; --n-min: clamp(2rem, 5dvh, 2.5rem); min-height: calc(1.05 * var(--n-min) + 26px); container: heroi / size; --n: clamp(var(--n-min), 45cqh, 4rem); }
-  .app-painel .foco-legenda { margin-top: clamp(4px, .8dvh, 10px); }
-  .app-painel .tempos { row-gap: clamp(6px, 1.2dvh, 10px); }
-  .app-painel .acoes { margin-top: clamp(8px, 1.8dvh, 22px); }
-  .app-painel .acoes .btn { min-height: clamp(44px, 6.4dvh, 50px); }
-  .app-painel .aviso { margin-top: clamp(6px, 1.2dvh, 14px); }
-  .app-painel .confirma { margin-top: clamp(8px, 1.8dvh, 22px); gap: clamp(8px, 1.4dvh, 14px); }
+  .app-painel .painel-grade { flex: 1 0 auto; grid-template-rows: 1fr auto; margin-top: clamp(4px, 1.2dvh, 12px); }
   .app-painel .sessoes { margin-top: clamp(4px, 1dvh, 12px); }
   .app-painel .sessoes-botao { min-height: max(28px, var(--alvo)); }
-  /* a vaga do anel: o anel é o maior círculo que cabe (até 400 px) */
-  .app-painel .relogio-vaga { flex: 1 1 0; align-self: stretch; min-height: 140px; max-height: 440px; padding: clamp(8px, 1.6dvh, 20px) 0; container-type: size; display: grid; place-items: center; }
-  .app-painel .relogio-vaga > .relogio { --d: min(100cqh, 100cqw, 400px); width: var(--d); margin: 0; }
-  .app-painel .relogio-vaga .relogio-tempo { font-size: calc(var(--d) * .255); }
 }
-/* janela bem baixa: aperta mais as folgas para tudo caber */
-@media (min-width: 980px) and (orientation: landscape) and (max-height: 620px) {
-  .app-painel { --pad-v: 12px; --cab-mb: 4px; --vao: 10px; --linha-v: 6px; --metas-m: 6px; --metas-gap: 8px; --h-ctrl: 30px; }
-  .app-painel .relogio-vaga { min-height: 116px; }
-  .app-painel .const-topo { --n-min: 26px; --n: clamp(var(--n-min), 45cqh, 2.5rem); }
+/* notebook com janela baixa: a descrição cede uma linha */
+@media (min-width: 980px) and (max-height: 720px) { .agora-desc { -webkit-line-clamp: 2; } }
+/* a vaga do anel: o maior círculo que cabe nela */
+.relogio-vaga { flex: none; align-self: stretch; width: clamp(200px, 26vw, 340px); min-height: 200px; container-type: size; display: grid; place-items: center; }
+.relogio-vaga > .relogio { --d: min(100cqh, 100cqw); width: var(--d); }
+.relogio-vaga .relogio-tempo { font-size: calc(var(--d) * .25); }
+
+/* celular: o destaque encosta no topo e nos lados, como o campo da trilha; o
+   título "Home" fica só para o leitor de tela */
+@media (max-width: 699px) {
+  .agora { flex-direction: column; align-items: stretch; gap: 20px; padding: 24px 20px; }
+  .agora-miolo { flex: none; }
+  .app-painel:not([data-visitante]) .barra > .barra-titulo { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .app-painel:not([data-visitante]) .agora { margin: 0 calc(-1 * var(--calha)); padding: max(14px, env(safe-area-inset-top)) var(--calha) 24px; border-radius: 0 0 var(--raio-folha) var(--raio-folha); }
+  .agora-streak { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 14px; font-weight: 700; }
+  .agora-streak .chama { width: auto; height: 26px; }
+  .agora-controles { gap: 14px; }
+  .agora-controles > :is(.acoes, .confirma, .tempos) { width: 100%; }
+  .agora .acoes > .btn-prim { flex: 1; }
+  .agora .tempos { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .agora .tempo-par:is(:first-child, :last-child) { grid-column: 1 / -1; } /* a pausa divide a linha com a engrenagem, quando há */
+  .agora .tempo-rotulo { min-width: 3.2em; }
+  .agora .tempo-par > :is(.seg, .tempo-caixa) { flex: 1; width: auto; }
+  /* parado, o relógio só repetiria o tempo escolhido; contando, ele manda */
+  .relogio-vaga { align-self: center; width: min(64vw, 260px); min-height: 0; aspect-ratio: 1; }
+  .agora:not([data-andamento]) .relogio-vaga { display: none; }
+  .agora[data-andamento] :is(.agora-desc, .agora-onde, .agora-link, .tempos) { display: none; }
 }
 
-/* Pomodoro: trilha, anel, tempos, ação */
-.foco-miolo { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 4px 0 4px; }
+/* trilha no "Registrar manual" */
 .seg-trilha { width: 100%; max-width: 460px; }
 .seg-trilha > button, .seg-trilha > label { flex: 1 1 auto; padding: 0 12px; }
-.foco-legenda { margin-top: 10px; min-height: 20px; font-size: .875rem; color: var(--ink-2); text-align: center; }
-.relogio { position: relative; width: clamp(220px, 26vw, 288px); aspect-ratio: 1; margin: 22px auto 24px; }
+.relogio { position: relative; aspect-ratio: 1; }
 .anel { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
 .anel-trilho { fill: none; stroke: var(--trilho); stroke-width: 5; }
 .anel-arco { fill: none; stroke: var(--arco, var(--ink-3)); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 100 100; stroke-dashoffset: var(--off, 0); transition: stroke-dashoffset .3s linear, stroke .3s ease-out; }
@@ -482,13 +522,15 @@ ul, ol { list-style: none; padding: 0; }
 .relogio-centro { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; }
 .relogio-tempo { font: 300 clamp(3.5rem, 5.6vw, 4.6rem)/1 var(--fonte-titulo); letter-spacing: -0.03em; }
 .relogio-fase { margin-top: 8px; font-size: .9375rem; font-weight: 500; color: var(--ink-2); }
-.tempos { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 14px; width: 100%; max-width: 420px; }
-.tempo-rotulo { min-width: 3.4em; font-size: .9375rem; font-weight: 600; color: var(--ink); }
+.tempos { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.tempo-par { display: flex; align-items: center; gap: 12px; }
+.tempo-par > .seg { width: 156px; }
+.tempo-rotulo { font-size: .9375rem; font-weight: 600; color: var(--ink); }
 .tempo-rotulo.off { font-weight: 500; color: var(--ink-2); }
-.tempo-caixa { position: relative; min-width: 0; }
-.modo { grid-column: 1 / -1; margin-top: 2px; text-align: center; font-size: .8125rem; color: var(--ink-2); }
-.acoes { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-top: 22px; }
-.acoes .btn-prim { min-width: 168px; }
+.tempo-caixa { position: relative; width: 208px; }
+.modo { margin-top: 12px; font-size: .875rem; color: var(--ink-2); }
+.acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.acoes > .btn-prim { min-width: 148px; }
 .estender { position: relative; }
 .btn-quadrado { width: 58px; padding: 0; gap: 2px; }
 /* ordem: .ic antes de .ic-mais, para o + ficar com 13 px e o relógio com 19 */
@@ -512,11 +554,11 @@ ul, ol { list-style: none; padding: 0; }
 .confirma p { font-size: 1rem; }
 .confirma .acoes { margin-top: 0; }
 .confirma .btn-prim { min-width: 0; }
-.aviso { min-height: 20px; margin-top: 14px; font-size: .875rem; color: var(--ink-2); text-align: center; }
+.aviso:not(:empty) { margin-top: 12px; font-size: .875rem; font-weight: 600; color: var(--ink-2); }
 
 /* Constância: chama e número formam o herói; metas e botão embaixo. O
    número (--n) manda: a chama tem a altura da coluna ao lado */
-.const-topo { flex: 1 0 auto; display: grid; align-items: center; --n: 2.5rem; }
+.const-topo { --n: 2.25rem; }
 /* 26 px = 4 de margem + a linha da legenda (15 px x 1,47) */
 .heroi { display: flex; align-items: center; gap: calc(var(--n) * .375); --h-chama: calc(1.05 * var(--n) + 26px); }
 .chama { width: 46px; height: 46px; flex: none; }
@@ -530,13 +572,9 @@ ul, ol { list-style: none; padding: 0; }
 .const-topo .streak { font-size: var(--n); }
 .streak span { margin-left: .2em; font-size: max(1.375rem, .46em); font-weight: 600; letter-spacing: 0; } /* piso: 22 px */
 .chama-legenda { margin-top: 4px; font-size: .9375rem; color: var(--ink-2); }
-.metas { display: grid; gap: var(--metas-gap, 16px); margin: var(--metas-m, 22px) 0 max(14px, calc(1.5 * var(--metas-gap, 16px))); }
-/* vaga alta: chama em cima e número embaixo, centrados */
-@container heroi (min-height: 220px) {
-  .heroi { flex-direction: column; gap: 10px; text-align: center; --n: clamp(4rem, 22cqh, 4.75rem); --h-chama: clamp(96px, 44cqh, 132px); }
-  .heroi .streak { justify-content: center; } /* o flex não segue o text-align */
-}
-
+/* lado a lado quando cabem as duas */
+.metas { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 20px; margin: var(--metas-m, 18px) 0 16px; }
+.const > .btn-largo { margin-top: auto; }
 /* a chama tem duas camadas: o contorno cinza (apagada) e o fogo (acesa).
    ACENDER (ao abrir a tela e quando deixa de ser .apagada): o cinza sai e o
    fogo entra; no herói, o FOGO (só ele) cresce, tremula duas vezes e PARA, e
@@ -573,16 +611,21 @@ ul, ol { list-style: none; padding: 0; }
 .dica { margin-top: 14px; font-size: .9375rem; color: var(--ink-2); }
 .dica a { color: var(--acao); font-weight: 600; }
 
-/* Trilhas: linhas de lista; a cor vai no nome e na barra, sem bolinha */
-.lista-trilhas { margin: -6px -12px -10px; }
-.trilha-linha { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--linha-gap, 8px) 10px; padding: var(--linha-v, 12px) 12px; border-radius: 18px; transition: background-color .2s ease-out; }
+/* as outras trilhas: linhas de lista; a cor vai no nome, sem bolinha */
+.lista-trilhas { margin: -4px -12px -8px; }
+.lista-trilhas[data-travado] { opacity: .45; }
+.trilha-linha { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 2px 10px; width: 100%; min-height: 44px; padding: var(--linha-v, 10px) 12px; border-radius: 18px; text-align: left; transition: background-color .2s ease-out; }
+.trilha-linha[aria-disabled] { cursor: not-allowed; }
 li + li > .trilha-linha::before { content: ""; position: absolute; top: 0; left: 12px; right: 12px; height: .5px; background: var(--sep); }
-@media (hover: hover) { .trilha-linha:hover { background: var(--lente-leve); } }
+@media (hover: hover) { .trilha-linha:not([aria-disabled]):hover { background: var(--lente-leve); } }
 .trilha-linha:active { background: var(--lente); }
-.trilha-nome { font-size: 1.0625rem; font-weight: 600; color: var(--tom); }
-.trilha-pct { font-size: 1rem; color: var(--ink-2); }
+.trilha-nome { font-weight: 600; color: var(--tom); }
+.trilha-pct { font-size: .9375rem; color: var(--ink-2); }
 .trilha-linha .ic { width: 14px; height: 14px; stroke-width: 2.4; color: var(--ink-3); }
-.trilha-linha .barra-p { grid-column: 1 / -1; }
+.trilha-prox { grid-column: 1 / -1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; font-size: .9375rem; }
+.trilha-nenhuma { font-size: .9375rem; color: var(--ink-2); }
+.cartao-nota { font-size: .9375rem; color: var(--ink-2); }
+@media (max-width: 699px) { .trilha-prox { -webkit-line-clamp: 2; } }
 .vazio { display: grid; gap: 6px; padding: 32px 8px; text-align: center; }
 .vazio p + p { font-size: .875rem; color: var(--ink-2); }
 
@@ -600,19 +643,20 @@ li + li > .trilha-linha::before { content: ""; position: absolute; top: 0; left:
 .sessao-quando, .sessao-orig { font-size: .875rem; color: var(--ink-2); }
 .sessao-dur, .sessao-orig { text-align: right; }
 .sessao-vazia { padding: 12px 0; font-size: .9375rem; color: var(--ink-2); }
-/* quantos itens esperam, ao lado do título recolhido */
-.sessoes-conta { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--fill-forte); font-size: .8125rem; text-align: center; }
-.sessoes + .sessoes { margin-top: 4px; }
 
-/* para rever hoje: título e trilha à esquerda, as duas respostas à direita */
-.revisao-como { padding: 12px 0; font-size: .9375rem; line-height: 1.4; color: var(--ink-2); }
-.revisao { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 0; border-top: .5px solid var(--sep); }
-.revisao-txt { display: grid; gap: 2px; min-width: 0; }
-.revisao-titulo { font-weight: 600; }
-.revisao-trilha { font-size: .875rem; color: var(--tom); }
-.revisao-acoes { display: flex; flex: none; gap: 8px; }
-.revisao-resto:not(:empty) { padding: 12px 0; border-top: .5px solid var(--sep); font-size: .9375rem; color: var(--ink-2); }
-@media (max-width: 699px) { .revisao { flex-wrap: wrap; } .revisao-txt { flex-basis: 100%; } }
+/* Para rever hoje */
+.rever .cartao-titulo:focus { outline: none; } /* recebe o foco por código, não pelo Tab */
+.rever-lista > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 7px 0; }
+.rever-lista > li + li { border-top: .5px solid var(--sep); }
+.rever-nome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-width: 0; font-size: .9375rem; font-weight: 500; line-height: 1.3; }
+.rever-lista .btn { flex: none; }
+.rever-item { display: flex; flex-direction: column; min-height: 156px; }
+.rever-trilha { font-size: .9375rem; font-weight: 600; color: var(--tom); }
+.rever-titulo { margin-top: 2px; font-weight: 600; line-height: 1.3; }
+.rever-como { margin: 8px 0 14px; font-size: .9375rem; line-height: 1.4; color: var(--ink-2); }
+.rever-acoes { display: flex; gap: 10px; margin-top: auto; }
+.rever-acoes > .btn { flex: 1; }
+.rever-vazio { font-size: .9375rem; line-height: 1.47; color: var(--ink-2); }
 
 /* apresentação: só para o visitante, acima da grade */
 .apres { display: flex; align-items: center; justify-content: space-between; gap: 18px 32px; margin-top: 12px; }
@@ -622,10 +666,6 @@ li + li > .trilha-linha::before { content: ""; position: absolute; top: 0; left:
 .apres-links a { display: inline-flex; align-items: center; min-height: var(--alvo); color: var(--acao); font-weight: 600; }
 .apres > .btn { flex: none; }
 @media (max-width: 699px) { .apres { flex-direction: column; align-items: stretch; margin: 0 0 14px; } }
-/* visitante no celular: primeiro o plano, depois o relógio (quem chega por
-   um link lia só "é um timer") */
-@media (max-width: 979px) { [data-visitante] .painel-grade > .foco { grid-row: 3; } }
-
 /* demonstração: o aviso de que os números são inventados */
 .faixa-exemplo { padding: 9px var(--calha); background: var(--acao-fundo); color: #fff; font-size: .9375rem; line-height: 1.35; text-align: center; }
 /* celular: o botão de sair flutua no canto, então o texto abre espaço */
@@ -697,6 +737,12 @@ li + li > .trilha-linha::before { content: ""; position: absolute; top: 0; left:
 .bloco-corpo { padding: 0 20px 18px; }
 .bloco:not([data-aberto]) .bloco-corpo { display: none; }
 .bloco-desc { max-width: 68ch; padding-top: 2px; font-size: .9375rem; line-height: 1.47; color: var(--ink-2); }
+
+/* concluídos recolhidos: o que falta estudar vem primeiro */
+.feitos-botao { display: inline-flex; align-items: center; gap: 8px; min-height: max(36px, var(--alvo)); margin: 12px 0 0 -10px; padding: 0 10px; border-radius: 10px; font-size: .9375rem; font-weight: 600; color: var(--tom); }
+.feitos-botao .ic { width: 12px; height: 12px; stroke-width: 2.6; transition: transform .25s var(--mola); }
+.feitos-botao[aria-expanded="true"] .ic { transform: rotate(90deg); }
+@media (hover: hover) { .feitos-botao:hover { background: var(--lente-leve); } }
 
 .grupo { margin-top: 24px; }
 .grupo-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; margin-bottom: 4px; font-size: .9375rem; font-weight: 600; color: var(--ink); }
@@ -839,13 +885,11 @@ dialog.dlg.fechando::backdrop { animation: apaga .18s ease-in forwards; }
 /* pílulas com a altura das abas reais: 38 px na barra, 44 px no pé */
 .esq-pilula { width: 64px; height: 20px; border-radius: 999px; margin: 9px 6px; }
 .abas-pe .esq-pilula { margin-block: 12px; }
-.esq-grade { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; margin-top: 12px; }
-.esq-coluna { display: grid; gap: 14px; align-content: start; }
 .esq-cartao { display: grid; gap: 12px; align-content: start; padding: 18px; border-radius: 22px; background: var(--surface); }
-/* Pomodoro: formas centradas, o título à esquerda e o anel redondo */
-.esq-pomodoro { justify-items: center; }
-.esq-a-esquerda { justify-self: start; }
-.esq-anel { aspect-ratio: 1; border-radius: 50%; margin: 6px 0; }
+.esq-agora { min-height: 320px; }
+.esq-agora .agora-miolo { display: grid; gap: 14px; }
+.esq-anel { aspect-ratio: 1; border-radius: 50%; }
+@media (max-width: 699px) { .esq-anel { display: none; } }
 /* campo da trilha: mesmo respiro do .campo; o miolo é um .campo-in (a coluna
    centrada de verdade). As formas seguem as linhas reais de quem está
    logado (o dono): o nome com o progresso à direita, a barra e 3 linhas de
@@ -872,8 +916,6 @@ dialog.dlg.fechando::backdrop { animation: apaga .18s ease-in forwards; }
   .esq-divisao-grade > .esq-roteiro { display: grid; }
 }
 @media (max-width: 699px) {
-  .esq-grade { grid-template-columns: minmax(0, 1fr); }
-  .esq-grade > .esq-cartao { order: -1; } /* na ordem do celular: Pomodoro em cima */
   .esq-campo { margin-top: 0; padding: 74px 0 28px; }
 }
 
@@ -924,7 +966,7 @@ dialog.dlg.fechando::backdrop { animation: apaga .18s ease-in forwards; }
   dialog.dlg.fechando .folha { animation: apaga .16s ease-in forwards !important; }
   .seg-thumb, .abas-lente { transition: opacity .2s ease-out; }
   .abas[data-pressao] .abas-lente { scale: 1; }
-  .bloco-chev, .sessoes-botao .ic, .conta .ic-chev { transition: none; }
+  .bloco-chev, .feitos-botao .ic, .sessoes-botao .ic, .conta .ic-chev { transition: none; }
   .esq { animation: none; }
   .barra-p > i { transition: none; }
   /* chama acendendo: sem crescer, tremular nem brilhar; só o cinza vira laranja */
@@ -953,7 +995,7 @@ dialog.dlg.fechando::backdrop { animation: apaga .18s ease-in forwards; }
   .seg.multi > button[aria-pressed="true"]:focus-visible { outline: 2px solid CanvasText; outline-offset: 1px; }
   .barra-p { border: 1px solid CanvasText; }
   .barra-p > i { forced-color-adjust: none; background: Highlight; }
-  .vidro, .folha, .cartao, .bloco, .roteiro { border: 1px solid CanvasText; }
+  .vidro, .folha, .cartao, .agora, .bloco, .roteiro { border: 1px solid CanvasText; }
   /* controles que só tinham fundo: sem borda, viravam texto solto */
   .btn, .btn-icone, .btn-circ, .stepper, .erro-inline button { border: 1px solid ButtonText; }
   .passo input, .login-campo { border: 1px solid CanvasText; }
