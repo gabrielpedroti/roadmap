@@ -19,11 +19,16 @@ function dataDeHoje() {
 // "Home" e uma aba por trilha, na ordem do banco. `atual` = "home" ou o slug.
 // A página calcula UMA vez e passa a mesma lista para a Barra (abas do topo)
 // e para as <Abas posicao="pe"> do celular: as duas nunca discordam
-export function destinosDasAbas(tracks: Track[], atual: string): DestinoAba[] {
+// `base` = "/exemplo" na demonstração: as abas continuam dentro dela
+export function destinosDasAbas(
+  tracks: Track[],
+  atual: string,
+  base = ""
+): DestinoAba[] {
   return [
-    { href: "/", rotulo: "Home", atual: atual === "home" },
+    { href: base || "/", rotulo: "Home", atual: atual === "home" },
     ...tracks.map((t) => ({
-      href: `/trilha/${t.slug}`,
+      href: `${base}/trilha/${t.slug}`,
       rotulo: semEmoji(t.nome),
       atual: atual === t.slug,
     })),
@@ -37,12 +42,16 @@ export function destinosDasAbas(tracks: Track[], atual: string): DestinoAba[] {
 // <main>) e a conta vira um círculo no canto.
 export function Barra({
   email,
+  exemplo = false,
   destinos,
   titulo,
+  subtitulo,
 }: {
   email: string | null;
+  exemplo?: boolean;
   destinos: DestinoAba[]; // de destinosDasAbas
   titulo?: string;
+  subtitulo?: string; // no lugar da data
 }) {
   return (
     <header className="barra">
@@ -51,14 +60,14 @@ export function Barra({
       {titulo ? (
         <div className="barra-titulo">
           <h1 className="titulo-barra">{titulo}</h1>
-          <p className="subtitulo">{dataDeHoje()}</p>
+          <p className="subtitulo">{subtitulo ?? dataDeHoje()}</p>
         </div>
       ) : (
         <span className="barra-ini" aria-hidden="true" />
       )}
       <Abas destinos={destinos} posicao="topo" />
       <div className="barra-fim">
-        <Conta email={email} />
+        <Conta email={email} exemplo={exemplo} />
       </div>
       <BordaRolagem />
     </header>

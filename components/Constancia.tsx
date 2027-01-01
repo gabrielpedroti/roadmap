@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { estadoDaChama } from "@/lib/chama";
 import { formatarHoras } from "@/lib/formato";
 import type { Track, UserSettings } from "@/lib/types";
@@ -16,7 +15,7 @@ import { Icone } from "./Icone";
 // REGRA DA CHAMA (lib/chama.ts): só acende se o mínimo de HOJE foi cumprido,
 // ou se hoje não é dia que conta. A legenda diz o porquê.
 export function Constancia({
-  logado,
+  comDados,
   hoje,
   streakDias,
   minutosHoje,
@@ -26,7 +25,7 @@ export function Constancia({
   trilhas,
   userId,
 }: {
-  logado: boolean;
+  comDados: boolean; // false = visitante (explica, no lugar dos números)
   hoje: string; // YYYY-MM-DD em São Paulo (vem do servidor)
   streakDias: number;
   minutosHoje: number;
@@ -34,13 +33,13 @@ export function Constancia({
   minutosMes: number;
   settings: UserSettings;
   trilhas: Track[];
-  userId: string | null;
+  userId: string | null; // null com dados = demonstração (nada para editar)
 }) {
   const [registroAberto, setRegistroAberto] = useState(false);
   const [configAberta, setConfigAberta] = useState(false);
 
-  // visitante: convite no lugar do dado (sem engrenagem)
-  if (!logado || !userId) {
+  // visitante: o que o cartão faz, no lugar dos números (sem engrenagem)
+  if (!comDados) {
     return (
       <section className="cartao const" aria-labelledby="t-const">
         <div className="cartao-cab">
@@ -50,10 +49,10 @@ export function Constancia({
         </div>
         <div className="visitante-miolo">
           <Chama acesa={false} convite />
-          <p>Streak diário e metas de horas ficam salvos na sua conta.</p>
-          <Link href="/login" className="btn btn-prim">
-            Entrar para acompanhar
-          </Link>
+          <p>
+            A chama acende no dia em que o mínimo de estudo foi cumprido, e as
+            metas somam as horas da semana e do mês.
+          </p>
         </div>
       </section>
     );
@@ -73,15 +72,17 @@ export function Constancia({
           <h2 className="cartao-titulo" id="t-const">
             Constância
           </h2>
-          <button
-            type="button"
-            className="btn-icone"
-            aria-label="Ajustes de constância e metas"
-            title="Constância e metas"
-            onClick={() => setConfigAberta(true)}
-          >
-            <Icone nome="engrenagem" />
-          </button>
+          {userId && (
+            <button
+              type="button"
+              className="btn-icone"
+              aria-label="Ajustes de constância e metas"
+              title="Constância e metas"
+              onClick={() => setConfigAberta(true)}
+            >
+              <Icone nome="engrenagem" />
+            </button>
+          )}
         </div>
 
         {/* o herói: o NÚMERO manda e a chama acompanha a altura dele */}
@@ -104,29 +105,35 @@ export function Constancia({
           <Meta rotulo="Mês" nomeDaBarra="Meta do mês" minutos={minutosMes} metaH={settings.meta_mensal_h} />
         </div>
 
-        <button
-          type="button"
-          className="btn btn-tinta btn-largo btn-p"
-          onClick={() => setRegistroAberto(true)}
-        >
-          <Icone nome="mais" />
-          Registrar manual
-        </button>
+        {userId && (
+          <button
+            type="button"
+            className="btn btn-tinta btn-largo btn-p"
+            onClick={() => setRegistroAberto(true)}
+          >
+            <Icone nome="mais" />
+            Registrar manual
+          </button>
+        )}
       </section>
 
       {/* as folhas ficam fora da section do cartão */}
-      <FolhaRegistroManual
-        aberto={registroAberto}
-        onFechar={() => setRegistroAberto(false)}
-        trilhas={trilhas}
-        userId={userId}
-      />
-      <FolhaConstancia
-        aberto={configAberta}
-        onFechar={() => setConfigAberta(false)}
-        settings={settings}
-        userId={userId}
-      />
+      {userId && (
+        <>
+          <FolhaRegistroManual
+            aberto={registroAberto}
+            onFechar={() => setRegistroAberto(false)}
+            trilhas={trilhas}
+            userId={userId}
+          />
+          <FolhaConstancia
+            aberto={configAberta}
+            onFechar={() => setConfigAberta(false)}
+            settings={settings}
+            userId={userId}
+          />
+        </>
+      )}
     </>
   );
 }

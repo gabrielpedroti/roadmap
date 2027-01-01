@@ -113,19 +113,22 @@ const ABAIXO_DA_BARRA = 80;
 // Marca/desmarca com update OTIMISTA: o estado local muda na hora (barras,
 // % e desbloqueio recalculam via lib/progress) e o Supabase grava em
 // seguida — se falhar, reverte e mostra o erro na própria linha.
-// `userId` null = visitante: tudo visível, checkboxes desabilitados.
+// `userId` null = visitante: tudo visível, checkboxes desabilitados. Na
+// demonstração (`exemplo`) os checks funcionam, mas ficam só na tela.
 export function ListaBlocos({
   trilha,
   blocos,
   feitosIniciais,
   concluidosForaDaTrilha,
   userId,
+  exemplo = false,
 }: {
-  trilha: { nome: string; descricao: string | null };
+  trilha: { nome: string; descricao: string | null; slug: string };
   blocos: BlocoTela[];
   feitosIniciais: string[];
   concluidosForaDaTrilha: string[];
   userId: string | null;
+  exemplo?: boolean;
 }) {
   const router = useRouter();
   const [feitos, setFeitos] = useState(() => new Set(feitosIniciais));
@@ -147,7 +150,7 @@ export function ListaBlocos({
   const divisaoRef = useRef<HTMLDivElement>(null);
 
   const estado = calcularEstado(blocos, feitos, concluidosForaDaTrilha);
-  const somenteLeitura = userId === null;
+  const somenteLeitura = userId === null && !exemplo;
   const progressoTotal = progressoDaTrilha(
     blocos.map((b) =>
       b.grupos.flatMap((g) => g.itens.map((i) => ({ tipo: i.tipo, feito: feitos.has(i.id) })))
@@ -197,6 +200,7 @@ export function ListaBlocos({
     if (marcar) novos.add(itemId);
     else novos.delete(itemId);
     setFeitos(novos); // otimista: a tela responde antes do banco
+    if (exemplo) return; // demonstração: fica só na tela
 
     const supabase = createClient();
     const { error } = marcar
@@ -242,9 +246,10 @@ export function ListaBlocos({
             <h1 className="campo-titulo">{trilha.nome}</h1>
             {somenteLeitura ? (
               <p className="campo-num campo-visit">
-                Você está no modo visualização.{" "}
-                <Link href="/login" className="campo-entre">Entre</Link> para marcar
-                seu progresso.
+                Você está vendo só o plano.{" "}
+                <Link href={`/exemplo/trilha/${trilha.slug}`} className="campo-entre">
+                  Ver com dados de exemplo
+                </Link>
               </p>
             ) : (
               <p className="campo-num">

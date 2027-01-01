@@ -9,12 +9,45 @@ import { createClient } from "./supabase/server";
 import {
   SETTINGS_PADRAO,
   type Block,
+  type Check,
   type Item,
   type ItemGroup,
   type Sessao,
   type Track,
   type UserSettings,
 } from "./types";
+
+// O client do Supabase não lança erro: devolve { data, error }. Se ninguém
+// olha o `error`, "o banco caiu" vira "o banco está vazio", e o visitante lia
+// "rode npm run seed". Aqui a falha VIRA erro, e o Next mostra app/error.tsx.
+function conferir<T>(
+  oQue: string,
+  res: { data: T; error: { message: string } | null }
+): T {
+  if (res.error) {
+    throw new Error(`Falha ao ler ${oQue}: ${res.error.message}`);
+  }
+  return res.data;
+}
+
+type Client = Awaited<ReturnType<typeof createClient>>;
+
+// O conteúdo das trilhas: público e igual para todo mundo
+export async function carregarConteudo(supabase?: Client) {
+  const db = supabase ?? (await createClient());
+  const [tracks, blocks, groups, items] = await Promise.all([
+    db.from("tracks").select("*").order("ordem"),
+    db.from("blocks").select("*").order("ordem"),
+    db.from("item_groups").select("*").order("ordem"),
+    db.from("items").select("*").order("ordem"),
+  ]);
+  return {
+    tracks: (conferir("as trilhas", tracks) ?? []) as Track[],
+    blocks: (conferir("os blocos", blocks) ?? []) as Block[],
+    groups: (conferir("os grupos", groups) ?? []) as ItemGroup[],
+    items: (conferir("os itens", items) ?? []) as Item[],
+  };
+}
 
 export async function carregarPainel() {
   const supabase = await createClient();
@@ -23,16 +56,10 @@ export async function carregarPainel() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // conteúdo global (público)
-  const [tracks, blocks, groups, items] = await Promise.all([
-    supabase.from("tracks").select("*").order("ordem"),
-    supabase.from("blocks").select("*").order("ordem"),
-    supabase.from("item_groups").select("*").order("ordem"),
-    supabase.from("items").select("*").order("ordem"),
-  ]);
+  const conteudo = await carregarConteudo(supabase);
 
   // dados do usuário (só quando logado)
-  let feitos = new Set<string>();
+  let checks: Check[] = [];
   let sessoes: Sessao[] = [];
   let settings: UserSettings = { user_id: "", ...SETTINGS_PADRAO };
 
@@ -42,8 +69,8 @@ export async function carregarPainel() {
       Date.now() - 365 * 24 * 60 * 60 * 1000
     ).toISOString();
 
-    const [checks, sessoesRes, settingsRes] = await Promise.all([
-      supabase.from("user_checks").select("item_id"),
+    const [checksRes, sessoesRes, settingsRes] = await Promise.all([
+      supabase.from("user_checks").select("*"),
       supabase
         .from("sessions")
         .select("*")
@@ -52,13 +79,11 @@ export async function carregarPainel() {
       supabase.from("user_settings").select("*").maybeSingle(),
     ]);
 
-    feitos = new Set(
-      ((checks.data ?? []) as { item_id: string }[]).map((c) => c.item_id)
-    );
-    sessoes = (sessoesRes.data ?? []) as Sessao[];
+    checks = (conferir("os itens marcados", checksRes) ?? []) as Check[];
+    sessoes = (conferir("as sessões", sessoesRes) ?? []) as Sessao[];
     // sem linha salva ainda → padrões da SPEC (a linha só nasce quando o
-    // usuário salvar o modal de configurações)
-    settings = (settingsRes.data ?? {
+    // usuário salvar uma das folhas de ajustes)
+    settings = (conferir("os ajustes", settingsRes) ?? {
       user_id: user.id,
       ...SETTINGS_PADRAO,
     }) as UserSettings;
@@ -66,11 +91,9 @@ export async function carregarPainel() {
 
   return {
     user: user ?? null,
-    tracks: (tracks.data ?? []) as Track[],
-    blocks: (blocks.data ?? []) as Block[],
-    groups: (groups.data ?? []) as ItemGroup[],
-    items: (items.data ?? []) as Item[],
-    feitos,
+    ...conteudo,
+    checks,
+    feitos: new Set(checks.map((c) => c.item_id)),
     sessoes,
     settings,
   };

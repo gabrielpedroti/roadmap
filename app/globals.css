@@ -600,6 +600,41 @@ li + li > .trilha-linha::before { content: ""; position: absolute; top: 0; left:
 .sessao-quando, .sessao-orig { font-size: .875rem; color: var(--ink-2); }
 .sessao-dur, .sessao-orig { text-align: right; }
 .sessao-vazia { padding: 12px 0; font-size: .9375rem; color: var(--ink-2); }
+/* quantos itens esperam, ao lado do título recolhido */
+.sessoes-conta { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--fill-forte); font-size: .8125rem; text-align: center; }
+.sessoes + .sessoes { margin-top: 4px; }
+
+/* para rever hoje: título e trilha à esquerda, as duas respostas à direita */
+.revisao-como { padding: 12px 0; font-size: .9375rem; line-height: 1.4; color: var(--ink-2); }
+.revisao { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 0; border-top: .5px solid var(--sep); }
+.revisao-txt { display: grid; gap: 2px; min-width: 0; }
+.revisao-titulo { font-weight: 600; }
+.revisao-trilha { font-size: .875rem; color: var(--tom); }
+.revisao-acoes { display: flex; flex: none; gap: 8px; }
+.revisao-resto:not(:empty) { padding: 12px 0; border-top: .5px solid var(--sep); font-size: .9375rem; color: var(--ink-2); }
+@media (max-width: 699px) { .revisao { flex-wrap: wrap; } .revisao-txt { flex-basis: 100%; } }
+
+/* apresentação: só para o visitante, acima da grade */
+.apres { display: flex; align-items: center; justify-content: space-between; gap: 18px 32px; margin-top: 12px; }
+.apres-titulo { font: 700 1.375rem/1.2 var(--fonte-titulo); letter-spacing: var(--ls-titulo); text-wrap: balance; }
+.apres-txt > p { margin-top: 6px; color: var(--ink-2); }
+.apres-links { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: .9375rem; }
+.apres-links a { display: inline-flex; align-items: center; min-height: var(--alvo); color: var(--acao); font-weight: 600; }
+.apres > .btn { flex: none; }
+@media (max-width: 699px) { .apres { flex-direction: column; align-items: stretch; margin: 0 0 14px; } }
+/* visitante no celular: primeiro o plano, depois o relógio (quem chega por
+   um link lia só "é um timer") */
+@media (max-width: 979px) { [data-visitante] .painel-grade > .foco { grid-row: 3; } }
+
+/* demonstração: o aviso de que os números são inventados */
+.faixa-exemplo { padding: 9px var(--calha); background: var(--acao-fundo); color: #fff; font-size: .9375rem; line-height: 1.35; text-align: center; }
+/* celular: o botão de sair flutua no canto, então o texto abre espaço */
+@media (max-width: 699px) {
+  .faixa-exemplo { display: flow-root; align-content: center; min-height: 72px; padding-right: 76px; text-align: left; }
+  .faixa-exemplo ~ main .campo { padding-top: 28px; }
+}
+.conta .ic-sair-exemplo { width: 14px; height: 14px; margin-left: 8px; stroke-width: 2.4; }
+@media (max-width: 699px) { .conta .ic-sair-exemplo { margin-left: 0; } }
 
 /* 7. TRILHA ----------------------------------------------------------------- */
 /* campo: cabeçalho da trilha na cor dela. A barra de vidro flutua por cima */

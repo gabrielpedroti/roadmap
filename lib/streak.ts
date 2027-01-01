@@ -48,8 +48,8 @@ export function diaLocalSP(isoUtc: string): string {
   });
 }
 
-export function hojeSP(): string {
-  return diaLocalSP(new Date().toISOString());
+export function hojeSP(agora: Date = new Date()): string {
+  return diaLocalSP(agora.toISOString());
 }
 
 // Soma os minutos de estudo por dia (chave YYYY-MM-DD)
@@ -71,12 +71,17 @@ export function diaDaSemana(dia: string): number {
   return js === 0 ? 7 : js;
 }
 
-function diaAnterior(dia: string): string {
+// "2026-12-31" + 1 → "2027-01-01" (n negativo anda para trás)
+export function somarDias(dia: string, n: number): string {
   const [ano, mes, d] = dia.split("-").map(Number);
-  const data = new Date(ano, mes - 1, d - 1);
+  const data = new Date(ano, mes - 1, d + n);
   const m = String(data.getMonth() + 1).padStart(2, "0");
   const dd = String(data.getDate()).padStart(2, "0");
   return `${data.getFullYear()}-${m}-${dd}`;
+}
+
+function diaAnterior(dia: string): string {
+  return somarDias(dia, -1);
 }
 
 export function calcularStreak(

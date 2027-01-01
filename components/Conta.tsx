@@ -7,12 +7,28 @@ import { VIDRO } from "./vidro";
 
 // Conta, à direita da barra. Logado: cápsula de vidro com o nome, que abre
 // um menu (disclosure, sem role="menu": não há navegação por setas) com o
-// e-mail e "Sair". Visitante: o link "Entrar".
+// e-mail e "Sair". Visitante: o link "Entrar". Na demonstração, a mesma
+// cápsula é a saída dela.
 // O menu é IRMÃO do botão, não filho: um ancestral com backdrop-filter
 // prenderia o que tem position fixed/absolute dentro dele.
-export function Conta({ email }: { email: string | null }) {
+export function Conta({
+  email,
+  exemplo = false,
+}: {
+  email: string | null;
+  exemplo?: boolean;
+}) {
   // desestruturado: o lint do React separa as refs dos valores comuns
   const { aberto, alternar, gatilhoRef, painelRef } = usePopover<HTMLButtonElement, HTMLDivElement>();
+
+  if (exemplo) {
+    return (
+      <Link href="/" className="conta vidro conta-entrar" style={VIDRO} aria-label="Sair do exemplo">
+        <Icone nome="x" className="ic-sair-exemplo" />
+        <span className="conta-nome">Sair do exemplo</span>
+      </Link>
+    );
+  }
 
   if (!email) {
     return (

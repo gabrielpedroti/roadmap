@@ -10,12 +10,10 @@ import { Icone } from "./Icone";
 // Rodapé com as últimas sessões. Começa FECHADO — só abre quando o usuário
 // clica (decisão do Gabriel). Sem bolinha: o nome da trilha vai no --tom.
 export function UltimasSessoes({
-  logado,
   sessoes,
   trilhasInfo,
   hoje,
 }: {
-  logado: boolean;
   sessoes: Sessao[];
   trilhasInfo: Record<string, { nome: string; cor: string }>;
   hoje: string;
@@ -36,10 +34,7 @@ export function UltimasSessoes({
       </button>
 
       <ul className="sessoes-lista" id="lista-sessoes" hidden={!aberto}>
-        {!logado && (
-          <li className="sessao-vazia">Entre para registrar e ver suas sessões aqui.</li>
-        )}
-        {logado && sessoes.length === 0 && (
+        {sessoes.length === 0 && (
           <li className="sessao-vazia">
             Nenhuma sessão ainda. Conclua um pomodoro ou registre manual.
           </li>

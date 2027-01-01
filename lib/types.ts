@@ -70,6 +70,16 @@ export type Item = {
   onde_estudar: OndeEstudar[];
 };
 
+// Um item marcado. `revisoes` e `revisado_em` são da revisão espaçada
+// (lib/revisao.ts) e nasceram na migration 0014: num banco que ainda não a
+// aplicou eles não vêm, e a revisão simplesmente não aparece.
+export type Check = {
+  item_id: string;
+  checked_at: string; // timestamptz ISO
+  revisoes?: number; // quantas revisões seguidas deram certo
+  revisado_em?: string | null; // última tentativa (null = nunca revisou)
+};
+
 export type Sessao = {
   id: string;
   user_id: string;

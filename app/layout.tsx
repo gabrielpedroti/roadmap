@@ -4,10 +4,23 @@ import "./globals.css";
 // Título da aba: cada página dá o seu ("IA · Automação · Roadmap"); a Home
 // fica só com "Roadmap". O anúncio de troca de página do leitor de tela lê
 // este título, então ele precisa mudar de uma página para outra
+const DESCRICAO =
+  "O plano de estudos de Gabriel Pedroti para virar dev full stack: trilhas de Dev, IA e Inglês, com pomodoro, streak e metas.";
+
 export const metadata: Metadata = {
+  // endereço público: o cartão do link (LinkedIn, WhatsApp) precisa da URL
+  // completa da imagem, que é app/opengraph-image.png
+  metadataBase: new URL("https://roadmap-kappa-mauve.vercel.app"),
   title: { default: "Roadmap", template: "%s · Roadmap" },
-  description:
-    "Roadmap de estudos — trilhas Dev, IA · Automação e Inglês, com pomodoro, streak e metas",
+  description: DESCRICAO,
+  openGraph: {
+    title: "Roadmap",
+    description: DESCRICAO,
+    siteName: "Roadmap",
+    locale: "pt_BR",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 // tema do SISTEMA (claro e escuro), área segura do iPhone (viewport-fit) e

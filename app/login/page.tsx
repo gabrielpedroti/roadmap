@@ -5,12 +5,12 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ErroForm } from "@/components/ErroForm";
 import { Icone } from "@/components/Icone";
+import { AUTOR } from "@/lib/autor";
 import { createClient } from "@/lib/supabase/client";
 
-// Tela única de login E cadastro: e-mail novo = conta criada automaticamente
-// (signInWithOtp com shouldCreateUser). Sem senha — só magic link.
-// Login é OPCIONAL: sem conta dá pra ver os roadmaps e usar o pomodoro;
-// a conta serve pra salvar progresso, sessões e streak.
+// Tela de login. Sem senha — só magic link, e só para quem JÁ tem conta
+// (shouldCreateUser: false): o plano é de uma pessoa só, então conta de
+// estranho não teria serventia. Quem quer conhecer o app tem a demonstração.
 // Visual derivado dos tokens do padrão Apple (o mockup não tem esta tela).
 function FormularioLogin() {
   const [email, setEmail] = useState("");
@@ -40,11 +40,16 @@ function FormularioLogin() {
       email,
       options: {
         emailRedirectTo: `${location.origin}/auth/callback`,
-        shouldCreateUser: true,
+        shouldCreateUser: false,
       },
     });
 
-    if (error) {
+    // e-mail sem conta: a tela responde IGUAL a um envio de verdade, senão
+    // daria para descobrir quem tem conta testando endereços
+    const semConta =
+      error?.code === "otp_disabled" || error?.code === "signup_disabled";
+
+    if (error && !semConta) {
       setErro(error.message); // vai como detalhe, embaixo do texto amigável
       setEstado("inicial");
     } else {
@@ -57,8 +62,8 @@ function FormularioLogin() {
       <div className="cartao login-cartao">
         <h1 className="login-titulo">Roadmap</h1>
         <p className="login-texto">
-          Entre com seu e-mail para salvar progresso, sessões e streak. Sem
-          senha: você recebe um link de acesso.
+          Acesso do {AUTOR}, dono deste plano de estudos. Sem senha: o link
+          de acesso chega por e-mail.
         </p>
 
         {estado === "enviado" ? (
@@ -66,8 +71,8 @@ function FormularioLogin() {
             <Icone nome="envelope" />
             <strong>Verifique seu e-mail</strong>
             <p>
-              Enviamos um link de acesso para <b>{email}</b>. Abra neste mesmo
-              navegador para continuar conectado.
+              Se <b>{email}</b> tiver acesso, o link chega em instantes. Abra
+              neste mesmo navegador para continuar conectado.
             </p>
           </div>
         ) : (
@@ -111,7 +116,8 @@ function FormularioLogin() {
         )}
 
         <p className="login-pe">
-          Só olhando? <Link href="/">Voltar para a Home sem entrar</Link>
+          Só olhando? <Link href="/exemplo">Veja com dados de exemplo</Link>{" "}
+          ou <Link href="/">volte para a Home</Link>.
         </p>
       </div>
     </main>
