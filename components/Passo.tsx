@@ -20,13 +20,14 @@ function falar(numero: string, unidade: string) {
 // que fazer com texto vazio ou inválido. Ele ENTRA como número quando quem
 // usa já converteu (assim o React não apaga a vírgula de "10," no meio da
 // digitação) ou como texto no popover (que mostra o erro de valor vazio).
-// O stepper soma o passo ao número atual, sem passar do mínimo, e anuncia o
+// O stepper soma o passo ao número atual, entre o mínimo e o máximo, e anuncia o
 // valor novo (o foco fica no botão, então o campo mudado não seria lido).
 export function Passo({
   id,
   valor,
   onMudar,
   min,
+  max,
   passo = 1,
   unidade,
   stepper = false,
@@ -39,6 +40,7 @@ export function Passo({
   valor: number | string;
   onMudar: (texto: string) => void;
   min: number;
+  max?: number;
   passo?: number;
   unidade: string; // "min", "h" ou "" (ciclos)
   stepper?: boolean;
@@ -52,7 +54,7 @@ export function Passo({
   // soma o passo e arredonda para o meio mais próximo (0,5 h nas metas)
   function andar(direcao: 1 | -1) {
     const atual = parseFloat(String(valor)) || min;
-    const novo = Math.max(min, atual + passo * direcao);
+    const novo = Math.min(max ?? Infinity, Math.max(min, atual + passo * direcao));
     const texto = String(Math.round(novo * 2) / 2);
     onMudar(texto);
     setAnuncio(falar(texto, unidade));
@@ -65,6 +67,7 @@ export function Passo({
         type="number"
         inputMode={Number.isInteger(passo) ? "numeric" : "decimal"}
         min={min}
+        max={max}
         step={passo}
         value={valor}
         onChange={(e) => onMudar(e.target.value)}

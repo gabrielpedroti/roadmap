@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type FormEvent, type RefObject } from "react";
+import { MAX_MIN_DIA } from "@/lib/formato";
 import { Passo } from "../Passo";
 import { VIDRO } from "../vidro";
 
@@ -30,7 +31,7 @@ export function PopoverFocoCustom({
   function aplicar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const min = parseInt(texto, 10);
-    if (!(min > 0)) {
+    if (!(min > 0 && min <= MAX_MIN_DIA)) {
       setErro(true);
       document.getElementById(campoId)?.focus();
       return;
@@ -60,6 +61,7 @@ export function PopoverFocoCustom({
           setErro(false);
         }}
         min={1}
+        max={MAX_MIN_DIA}
         unidade="min"
         stepper
         rotuloMenos="Menos 1 minuto"
@@ -69,7 +71,7 @@ export function PopoverFocoCustom({
       />
       {erro && (
         <p className="campo-erro" id={erroId}>
-          Use um número de minutos maior que zero.
+          Use um número de minutos entre 1 e {MAX_MIN_DIA}.
         </p>
       )}
       <div className="pop-acoes">

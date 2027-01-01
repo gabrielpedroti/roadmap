@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { inteiroEntre, MAX_MIN_DIA } from "@/lib/formato";
 import { historicoAoMudarMin, hojeSP } from "@/lib/streak";
 import type { InicioSemana, UserSettings } from "@/lib/types";
 import { Folha } from "./Folha";
@@ -20,9 +21,20 @@ const DIAS = [
   { num: 7, curto: "dom", nome: "domingo" },
 ];
 
+function camposDaConstancia(s: UserSettings) {
+  return {
+    streak_min_diario_min: s.streak_min_diario_min,
+    dias_que_contam: s.dias_que_contam,
+    // linha antiga no banco pode não ter a coluna ainda → segunda
+    inicio_semana: s.inicio_semana ?? "seg",
+    meta_semanal_h: s.meta_semanal_h,
+    meta_mensal_h: s.meta_mensal_h,
+  };
+}
+
 // Folha "Constância e metas" (abre pela engrenagem do card Constância).
-// Guarda tudo na mesma linha user_settings, mas só edita o que é da
-// constância — os campos do pomodoro passam intactos no upsert.
+// Lê e grava só o que é da constância: os tempos do pomodoro moram na mesma
+// linha de user_settings, mas são da outra folha (ver FolhaPomodoro).
 export function FolhaConstancia({
   aberto,
   onFechar,
@@ -36,14 +48,21 @@ export function FolhaConstancia({
 }) {
   const router = useRouter();
   const id = useId(); // prefixo dos ids dos campos (htmlFor / aria-labelledby)
-  const [form, setForm] = useState({
-    ...settings,
-    // linha antiga no banco pode não ter a coluna ainda → segunda
-    inicio_semana: settings.inicio_semana ?? "seg",
-  });
+  const [form, setForm] = useState(() => camposDaConstancia(settings));
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [avisoDias, setAvisoDias] = useState("");
+
+  // a folha fica sempre montada: ao ABRIR, recomeça do que está salvo
+  const [estavaAberto, setEstavaAberto] = useState(aberto);
+  if (aberto !== estavaAberto) {
+    setEstavaAberto(aberto);
+    if (aberto) {
+      setForm(camposDaConstancia(settings));
+      setErro(null);
+      setAvisoDias("");
+    }
+  }
 
   // dias que contam: liga/desliga; pelo menos um dia precisa contar
   function alternarDia(valor: string) {
@@ -76,8 +95,7 @@ export function FolhaConstancia({
     );
 
     const supabase = createClient();
-    // manda o objeto inteiro (settings + edições) pra não perder os campos
-    // do pomodoro na mesma linha
+    // só as colunas desta folha: o upsert não toca nas que não vão aqui
     const { error } = await supabase.from("user_settings").upsert({
       ...form,
       streak_min_historico: historico,
@@ -112,9 +130,10 @@ export function FolhaConstancia({
             id={`${id}-min`}
             valor={form.streak_min_diario_min}
             onMudar={(t) =>
-              setForm({ ...form, streak_min_diario_min: Math.max(1, parseInt(t, 10) || 1) })
+              setForm({ ...form, streak_min_diario_min: inteiroEntre(t, 1, MAX_MIN_DIA) })
             }
             min={1}
+            max={MAX_MIN_DIA}
             unidade="min"
             stepper
             rotuloMenos="Menos 1 minuto no mínimo por dia"
@@ -167,9 +186,10 @@ export function FolhaConstancia({
             id={`${id}-sem`}
             valor={form.meta_semanal_h}
             onMudar={(t) =>
-              setForm({ ...form, meta_semanal_h: Math.max(0.5, parseFloat(t) || 1) })
+              setForm({ ...form, meta_semanal_h: Math.min(168, Math.max(0.5, parseFloat(t) || 1)) })
             }
             min={0.5}
+            max={168}
             passo={0.5}
             unidade="h"
             stepper
@@ -183,9 +203,10 @@ export function FolhaConstancia({
             id={`${id}-mes`}
             valor={form.meta_mensal_h}
             onMudar={(t) =>
-              setForm({ ...form, meta_mensal_h: Math.max(0.5, parseFloat(t) || 1) })
+              setForm({ ...form, meta_mensal_h: Math.min(744, Math.max(0.5, parseFloat(t) || 1)) })
             }
             min={0.5}
+            max={744}
             passo={0.5}
             unidade="h"
             stepper

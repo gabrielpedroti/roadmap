@@ -52,3 +52,12 @@ export function limitarFracao(x: number): number {
   if (Number.isNaN(x)) return 0;
   return Math.min(1, Math.max(0, x));
 }
+
+// Um dia tem 1440 minutos: nenhum foco, pausa ou sessão passa disso. É o
+// mesmo limite que o banco confere (CHECKs da migration 0014).
+export const MAX_MIN_DIA = 1440;
+
+// Texto de um campo numérico → inteiro entre min e max (vazio vira o mínimo)
+export function inteiroEntre(texto: string, min: number, max: number): number {
+  return Math.min(max, Math.max(min, parseInt(texto, 10) || min));
+}

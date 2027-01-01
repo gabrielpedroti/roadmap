@@ -4,11 +4,18 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   baseAoEstender,
-  baseAoRestaurar,
   offDoAnel,
   rotuloDaFase,
   type FaseRelogio,
 } from "@/lib/anel";
+import { gravarLocal, lerLocal } from "@/lib/armazem";
+import {
+  cicloEmAndamento,
+  lerEstado,
+  outraAbaMudou,
+  retomar,
+  type EstadoSalvo,
+} from "@/lib/pomodoro";
 import { createClient } from "@/lib/supabase/client";
 import { semEmoji } from "@/lib/texto";
 import type { Track, UserSettings } from "@/lib/types";
@@ -46,24 +53,10 @@ import { PopoverFocoCustom } from "./pomodoro/PopoverFocoCustom";
 
 type Fase = FaseRelogio; // "foco" | "pausa" (lib/anel.ts)
 
-type EstadoSalvo = {
-  trilhaId: string | null;
-  focoMin: number | null; // null = foco não selecionado
-  pausaMin: number | null; // null = pausa não selecionada
-  extraMs: number; // minutos adicionados ao foco atual pelo botão +
-  fase: Fase;
-  rodando: boolean;
-  fimEm: number | null; // timestamp ms de quando a fase atual termina
-  restanteMs: number;
-  inicioFoco: string | null; // ISO de quando o foco começou (p/ started_at)
-  ciclosFoco: number; // focos concluídos (decide a pausa longa)
-  baseMs?: number; // o "cheio" do anel (estado salvo antigo não tem)
-  // legado (formato antigo marcava a fase por booleano):
-  focoAtivo?: boolean;
-  pausaAtivo?: boolean;
-};
-
 const CHAVE_STORAGE = "roadmap-pomodoro-v1";
+// a demonstração (/exemplo) tem o relógio DELA: mexer lá não pode zerar um
+// foco de verdade que esteja rodando em outra aba
+const CHAVE_EXEMPLO = "roadmap-pomodoro-exemplo";
 const FOCO_FIXOS = [25, 50, 90];
 const PAUSA_FIXAS = [5, 10, 15];
 const MIN_PARA_REGISTRAR = 2; // abaixo disso, pergunta antes de registrar
@@ -95,12 +88,15 @@ export function Pomodoro({
   trilhas,
   settings,
   userId,
+  exemplo = false,
 }: {
   trilhas: Track[];
   settings: UserSettings;
   userId: string | null; // null = visitante (timer funciona, não salva)
+  exemplo?: boolean; // na demonstração (/exemplo)
 }) {
   const router = useRouter();
+  const chave = exemplo ? CHAVE_EXEMPLO : CHAVE_STORAGE;
 
   const [trilhaId, setTrilhaId] = useState<string | null>(null);
   const [focoMin, setFocoMin] = useState<number | null>(
@@ -156,8 +152,16 @@ export function Pomodoro({
   const decorridoMs =
     fase === "foco" ? Math.max(0, focoTotalMs - restanteMs) : 0;
   const decorridoMin = Math.round(decorridoMs / 60_000);
-  // há um ciclo em curso? (pausa conta, e foco só depois de correr algo)
-  const emAndamento = fase === "pausa" || decorridoMs > 0;
+  const emAndamento = cicloEmAndamento({ fase, decorridoMs, restanteMs, baseMs });
+  // foco pausado com tempo que vale registrar: trocar os tempos zeraria o
+  // relógio e jogaria esse estudo fora
+  const focoPausado = !rodando && fase === "foco" && decorridoMin >= 1;
+  // por que o foco não vai para o histórico (só quando não vai)
+  const motivoDeNaoSalvar = exemplo
+    ? "No exemplo, nada é salvo."
+    : !userId
+      ? "Sem conta, nada é salvo."
+      : "Sem trilha: não registrado.";
 
   // refs pra valores que o relógio lê/escreve sem re-renderizar
   const fimEm = useRef<number | null>(null);
@@ -165,6 +169,16 @@ export function Pomodoro({
   const ciclosFoco = useRef(0);
   const restaurado = useRef(false);
   const tickRef = useRef<() => void>(() => {});
+  const sincronizarRef = useRef<() => void>(() => {});
+
+  // o estado gravado (por esta aba ou por outra); null se não há nenhum
+  function lerGravado() {
+    return lerEstado(
+      lerLocal(chave),
+      trilhas.map((t) => t.id),
+      settings.pomodoro_foco_min
+    );
+  }
 
   function salvarEstado(extra?: Partial<EstadoSalvo>) {
     const estado: EstadoSalvo = {
@@ -181,7 +195,7 @@ export function Pomodoro({
       baseMs,
       ...extra,
     };
-    localStorage.setItem(CHAVE_STORAGE, JSON.stringify(estado));
+    gravarLocal(chave, JSON.stringify(estado));
   }
 
   // Prepara o relógio para o COMEÇO de uma fase: sem extensão do "+ tempo",
@@ -246,6 +260,7 @@ export function Pomodoro({
 
   async function registrarSessao(
     inicioIso: string,
+    fimIso: string,
     duracaoMin: number,
     naTrilha: string
   ) {
@@ -255,11 +270,13 @@ export function Pomodoro({
       user_id: userId,
       track_id: naTrilha,
       started_at: inicioIso,
-      ended_at: new Date().toISOString(),
+      ended_at: fimIso,
       duration_min: duracaoMin,
       origem: "pomodoro",
     });
-    if (error) {
+    // 23505 = "já existe": outra aba registrou este mesmo foco (mesmo dono e
+    // mesmo início; índice único da migration 0014). Está salvo, não é erro
+    if (error && error.code !== "23505") {
       setAviso("Não deu para registrar a sessão. Anote o tempo e registre manual.");
     } else {
       router.refresh(); // atualiza streak, metas e últimas sessões
@@ -281,14 +298,19 @@ export function Pomodoro({
     const totalMin = Math.round(focoTotalMs / 60_000);
 
     const registrou = !!(inicioFoco.current && trilhaId && userId);
-    if (registrou) registrarSessao(inicioFoco.current!, totalMin, trilhaId!);
+    if (registrou) {
+      registrarSessao(
+        inicioFoco.current!,
+        new Date().toISOString(),
+        totalMin,
+        trilhaId!
+      );
+    }
     inicioFoco.current = null;
 
     const msgFoco = registrou
       ? `${totalMin} min registrados em ${nomeDaTrilha(trilhaId)}.`
-      : !userId
-        ? `Foco de ${totalMin} min concluído. Entre para salvar suas sessões.`
-        : "Foco concluído, sem trilha: não registrado.";
+      : `Foco de ${totalMin} min concluído. ${motivoDeNaoSalvar}`;
 
     if (pausaAtivo) {
       // automático: começa a pausa (longa a cada N focos), já contando
@@ -326,6 +348,12 @@ export function Pomodoro({
       setRestanteMs(resta);
       return;
     }
+    // com duas abas abertas, a primeira a zerar conclui; a outra acompanha
+    const gravado = lerGravado();
+    if (gravado && outraAbaMudou(gravado, fimEm.current)) {
+      aplicarEstado(gravado);
+      return;
+    }
     fimEm.current = null; // trava contra tick duplo na virada
     // a fase vai mudar sozinha: se o foco do teclado estava nos botões de
     // ação (Pausar, "+ tempo" ou o popover dele), ele vai para o novo botão
@@ -342,6 +370,10 @@ export function Pomodoro({
   // nunca fica preso num estado antigo
   useEffect(() => {
     tickRef.current = tick;
+    sincronizarRef.current = () => {
+      const gravado = lerGravado();
+      if (gravado) aplicarEstado(gravado);
+    };
   });
 
   // um único interval, criado uma vez só
@@ -350,97 +382,73 @@ export function Pomodoro({
     return () => clearInterval(id);
   }, []);
 
-  // Restaura o estado salvo ao montar (sobrevive a refresh/fechar aba).
-  // localStorage não existe no servidor, então precisa ser num effect —
-  // exceção consciente à regra de setState em effect.
+  // põe o relógio exatamente no estado recebido (gravado antes, ou por
+  // outra aba). Não grava nada: quem chama decide
+  function aplicarEstado(e: EstadoSalvo) {
+    setTrilhaId(e.trilhaId);
+    setFocoMin(e.focoMin);
+    setPausaMin(e.pausaMin);
+    setExtraMs(e.extraMs);
+    setFase(e.fase);
+    setRodando(e.rodando);
+    setRestanteMs(
+      e.rodando && e.fimEm !== null ? Math.max(0, e.fimEm - Date.now()) : e.restanteMs
+    );
+    setBaseMs(e.baseMs);
+    setConfirmarCurta(null);
+    fimEm.current = e.fimEm;
+    inicioFoco.current = e.inicioFoco;
+    ciclosFoco.current = e.ciclosFoco;
+  }
+
+  // Restaura o estado salvo ao montar (sobrevive a refresh/fechar aba). As
+  // regras estão em lib/pomodoro.ts (retomar). localStorage não existe no
+  // servidor, então precisa ser num effect — exceção consciente à regra de
+  // setState em effect.
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (restaurado.current) return;
     restaurado.current = true;
 
-    const bruto = localStorage.getItem(CHAVE_STORAGE);
-    if (!bruto) return;
-    try {
-      const salvo: EstadoSalvo = JSON.parse(bruto);
-      // só volta a trilha que ainda existe
-      const trilhaSalva =
-        salvo.trilhaId && trilhas.some((t) => t.id === salvo.trilhaId)
-          ? salvo.trilhaId
-          : null;
-      if (trilhaSalva) setTrilhaId(trilhaSalva);
-      // compat: no formato antigo a fase era ligada por booleano; se estava
-      // desligada, o tempo passa a ser null (não selecionado)
-      const fMin = salvo.focoAtivo === false ? null : salvo.focoMin;
-      const pMin = salvo.pausaAtivo === false ? null : salvo.pausaMin;
-      setFocoMin(fMin);
-      setPausaMin(pMin);
-      setExtraMs(salvo.extraMs ?? 0);
-      ciclosFoco.current = salvo.ciclosFoco ?? 0;
-      inicioFoco.current = salvo.inicioFoco;
+    const salvo = lerGravado();
+    if (!salvo) return;
+    const { estado, focoTerminado } = retomar(
+      salvo,
+      Date.now(),
+      settings.pomodoro_foco_min
+    );
+    aplicarEstado(estado);
+    if (estado === salvo || estado.rodando) return; // nada terminou
 
-      const dm = (m: number | null) =>
-        (m ?? settings.pomodoro_foco_min) * 60_000;
-      // total da fase salva (o foco soma o que o "+ tempo" estendeu); só
-      // serve para a base do anel de estado salvo antigo, sem baseMs
-      const totalDaFase =
-        salvo.fase === "foco" ? dm(fMin) + (salvo.extraMs ?? 0) : dm(pMin);
-
-      if (salvo.rodando && salvo.fimEm) {
-        if (salvo.fimEm <= Date.now()) {
-          // a fase terminou enquanto a página estava fechada. Aqui NÃO
-          // usa prepararFase: ela gravaria no localStorage o estado deste
-          // render, que ainda não tem a trilha e os tempos restaurados acima
-          if (salvo.fase === "foco" && salvo.inicioFoco && salvo.trilhaId) {
-            const total = Math.round(
-              (dm(fMin) + (salvo.extraMs ?? 0)) / 60_000
-            );
-            registrarSessao(salvo.inicioFoco, total, salvo.trilhaId);
-            setAviso("Foco concluído com a página fechada e registrado.");
-          }
-          inicioFoco.current = null;
-          setExtraMs(0);
-          setFase(salvo.fase);
-          setRodando(false);
-          const dur = salvo.fase === "foco" ? dm(fMin) : dm(pMin);
-          setRestanteMs(dur);
-          setBaseMs(dur);
-          // grava o relógio já parado, com cada valor escrito à mão (pelo
-          // mesmo motivo acima). Sem isso o localStorage seguia "rodando"
-          // com o fim no passado, e cada recarga registrava a MESMA sessão
-          salvarEstado({
-            trilhaId: trilhaSalva,
-            focoMin: fMin,
-            pausaMin: pMin,
-            extraMs: 0,
-            fase: salvo.fase,
-            rodando: false,
-            fimEm: null,
-            restanteMs: dur,
-            inicioFoco: null,
-            ciclosFoco: ciclosFoco.current,
-            baseMs: dur,
-          });
-        } else {
-          setFase(salvo.fase);
-          setRodando(true);
-          fimEm.current = salvo.fimEm;
-          const resta = salvo.fimEm - Date.now();
-          setRestanteMs(resta);
-          setBaseMs(baseAoRestaurar(salvo.baseMs, totalDaFase, resta));
-        }
-      } else {
-        setFase(salvo.fase);
-        const resta = salvo.restanteMs ?? dm(fMin);
-        setRestanteMs(resta);
-        setBaseMs(baseAoRestaurar(salvo.baseMs, totalDaFase, resta));
-      }
-    } catch {
-      localStorage.removeItem(CHAVE_STORAGE);
+    // a fase terminou com a página fechada: grava o relógio já parado. Sem
+    // isso o localStorage seguia "rodando" com o fim no passado, e cada
+    // recarga registrava a MESMA sessão
+    gravarLocal(chave, JSON.stringify(estado));
+    if (!focoTerminado) return;
+    const { inicio, fim, min } = focoTerminado;
+    if (estado.trilhaId && userId) {
+      registrarSessao(inicio, fim, min, estado.trilhaId);
+      setAviso(
+        `Foco concluído com a página fechada: ${min} min registrados em ${nomeDaTrilha(estado.trilhaId)}.`
+      );
+    } else {
+      setAviso(`Foco de ${min} min concluído com a página fechada. ${motivoDeNaoSalvar}`);
     }
     // roda uma única vez, na montagem
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
+
+  // Duas abas abertas mostram o MESMO relógio: quando a outra grava uma
+  // mudança (pausou, somou tempo, concluiu), esta acompanha. O evento
+  // "storage" só chega nas OUTRAS abas, nunca na que gravou.
+  useEffect(() => {
+    function aoMudarNaOutraAba(e: StorageEvent) {
+      if (e.key === chave) sincronizarRef.current();
+    }
+    window.addEventListener("storage", aoMudarNaOutraAba);
+    return () => window.removeEventListener("storage", aoMudarNaOutraAba);
+  }, [chave]);
 
   function iniciarOuPausar() {
     setAviso(null);
@@ -493,12 +501,10 @@ export function Pomodoro({
   // salva a sessão com os minutos informados e encerra
   function salvarEConcluir(min: number) {
     if (inicioFoco.current && trilhaId && userId) {
-      registrarSessao(inicioFoco.current, min, trilhaId);
+      registrarSessao(inicioFoco.current, new Date().toISOString(), min, trilhaId);
       setAviso(`${min} min registrados em ${nomeDaTrilha(trilhaId)}.`);
-    } else if (!userId) {
-      setAviso("Foco encerrado. Entre para salvar suas sessões.");
     } else {
-      setAviso("Foco encerrado, sem trilha: não registrado.");
+      setAviso(`Foco encerrado. ${motivoDeNaoSalvar}`);
     }
     setConfirmarCurta(null);
     voltarAoInicio();
@@ -553,9 +559,12 @@ export function Pomodoro({
     setAviso(
       motivo === "trilha"
         ? "A trilha não muda no meio de um foco."
-        : "Pause para trocar os tempos."
+        : fase === "foco"
+          ? "Conclua o foco em curso para trocar os tempos."
+          : "Pause para trocar os tempos."
     );
   }
+  const temposTravados = rodando || focoPausado;
 
   // clicar na trilha seleciona; clicar de novo DESMARCA
   function alternarTrilha(id: string) {
@@ -567,7 +576,7 @@ export function Pomodoro({
 
   // clicar num tempo de foco: seleciona; clicar no já selecionado DESMARCA
   function escolherFoco(min: number) {
-    if (rodando) return avisarTrava("tempos");
+    if (temposTravados) return avisarTrava("tempos");
     if (focoMin === min) {
       if (pausaMin === null) return precisaDeUm();
       aplicarSelecao(null, pausaMin);
@@ -579,7 +588,7 @@ export function Pomodoro({
   // lápis: com o personalizado ligado, DESMARCA (se a pausa estiver
   // selecionada); senão abre o popover "Foco personalizado"
   function escolherFocoCustom() {
-    if (rodando) return avisarTrava("tempos");
+    if (temposTravados) return avisarTrava("tempos");
     if (focoCustom) {
       if (pausaMin === null) return precisaDeUm();
       aplicarSelecao(null, pausaMin);
@@ -589,10 +598,10 @@ export function Pomodoro({
   }
 
   // "Aplicar" do popover (o valor já chega validado: maior que zero).
-  // Com o relógio contando, NÃO aplica: aplicarSelecao zera o relógio e o
-  // foco em andamento sumiria sem registro.
+  // Com um foco em curso, NÃO aplica: aplicarSelecao zera o relógio e o
+  // tempo estudado sumiria sem registro.
   function aplicarFocoCustom(min: number) {
-    if (rodando) {
+    if (temposTravados) {
       fecharCustom(true);
       return avisarTrava("tempos");
     }
@@ -601,7 +610,7 @@ export function Pomodoro({
   }
 
   function escolherPausa(min: number) {
-    if (rodando) return avisarTrava("tempos");
+    if (temposTravados) return avisarTrava("tempos");
     if (pausaMin === min) {
       if (focoMin === null) return precisaDeUm();
       aplicarSelecao(focoMin, null);
@@ -621,8 +630,10 @@ export function Pomodoro({
         : "Só pausa · conta e para";
 
   // a legenda só aparece quando informa algo (repetir a trilha era ruído)
-  const legenda = !userId
-    ? "Entre para registrar o foco"
+  const legenda = exemplo
+    ? "Exemplo: o relógio funciona, mas nada é salvo"
+    : !userId
+    ? "Sem conta: o relógio funciona, mas nada é salvo"
     : trilhaId
       ? ""
       : "Sem trilha: o foco não é registrado";
@@ -712,7 +723,7 @@ export function Pomodoro({
                 ariaLabelledby={idRotFoco}
                 opcoes={opcoesFoco}
                 valor={focoMin === null ? null : focoCustom ? "custom" : String(focoMin)}
-                travado={rodando}
+                travado={temposTravados}
                 onEscolher={(v) => (v === "custom" ? escolherFocoCustom() : escolherFoco(Number(v)))}
               />
               {/* key: cada abertura monta o popover de novo, que volta a
@@ -735,7 +746,7 @@ export function Pomodoro({
               ariaLabelledby={idRotPausa}
               opcoes={opcoesPausa}
               valor={pausaMin === null ? null : String(pausaMin)}
-              travado={rodando}
+              travado={temposTravados}
               onEscolher={(v) => escolherPausa(Number(v))}
             />
             <p className="modo">{modoTexto}</p>

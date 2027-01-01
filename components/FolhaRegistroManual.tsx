@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { inteiroEntre, MAX_MIN_DIA } from "@/lib/formato";
 import { hojeSP } from "@/lib/streak";
 import { semEmoji } from "@/lib/texto";
 import type { Track } from "@/lib/types";
@@ -169,8 +170,9 @@ export function FolhaRegistroManual({
             <Passo
               id={`${id}-dur`}
               valor={duracaoMin}
-              onMudar={(t) => setDuracaoMin(Math.max(1, parseInt(t, 10) || 1))}
+              onMudar={(t) => setDuracaoMin(inteiroEntre(t, 1, MAX_MIN_DIA))}
               min={1}
+              max={MAX_MIN_DIA}
               unidade="min"
             />
           </div>

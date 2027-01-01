@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { limitarFracao, rotuloDataHora } from "@/lib/formato";
+import { inteiroEntre, limitarFracao, rotuloDataHora } from "@/lib/formato";
 
 describe("rotuloDataHora — com vírgula, no fuso de São Paulo", () => {
   it("hoje", () => {
@@ -31,5 +31,14 @@ describe("limitarFracao", () => {
   });
   it("negativo vira 0", () => {
     expect(limitarFracao(-0.2)).toBe(0);
+  });
+});
+
+describe("inteiroEntre — campos numéricos das folhas", () => {
+  it("vazio vira o mínimo; fora da faixa vira o limite", () => {
+    expect(inteiroEntre("", 1, 1440)).toBe(1);
+    expect(inteiroEntre("0", 1, 1440)).toBe(1);
+    expect(inteiroEntre("45", 1, 1440)).toBe(45);
+    expect(inteiroEntre("99999", 1, 1440)).toBe(1440);
   });
 });
