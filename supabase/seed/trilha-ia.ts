@@ -1,7 +1,7 @@
 import type { SeedTrack } from "./tipos";
 
 // Trilha IA · Automação — guiada por CARREIRA / CURSO (mapa do Gabriel, jul/2026)
-// Contexto: BPO financeiro. Precisão > velocidade.
+// Contexto: automação de processos. Precisão > velocidade.
 // Espinha: 3 carreiras Alura (2 certificados — a Carreira 3 perde o dela ao
 // cortar o Nível 2 de PyTorch) + Anthropic Academy (grátis, com cert) +
 // reforço Coursera/DIO/DeepLearning. Regra de ouro: curso compartilhado
@@ -173,7 +173,7 @@ export const trilhaIa: SeedTrack = {
             {
               titulo: "pandas — manipulação de planilhas em Python",
               descricao:
-                "Essencial pro conversor de planilhas do BPO (o projeto-âncora). Alura: “Pandas: conhecendo a biblioteca” (2º passo opcional: “Pandas: transformação e manipulação de dados”).",
+                "Essencial pro conversor de planilhas (o projeto-âncora). Alura: “Pandas: conhecendo a biblioteca” (2º passo opcional: “Pandas: transformação e manipulação de dados”).",
               tipo: "concept",
             },
             {
@@ -198,7 +198,7 @@ export const trilhaIa: SeedTrack = {
             {
               titulo:
                 "Automação de processos com n8n: integração de APIs REST",
-              descricao: "Chave dos lançamentos automáticos do BPO.",
+              descricao: "Chave dos lançamentos automáticos.",
               tipo: "concept",
             },
           ],
@@ -232,7 +232,7 @@ export const trilhaIa: SeedTrack = {
     {
       titulo: "Carreira 2 — Especialista em IA",
       descricao:
-        "Carreira Alura Especialista em IA — o núcleo técnico do agente do BPO. 🔒 Exige o Bloco 2 do Dev (Python sólido). A base (Pensamento computacional + Python IA) e o Nível 1 já vêm da Etapa 0 e da Carreira 1. Ao concluir: 🎓 certificado da Carreira 2.",
+        "Carreira Alura Especialista em IA — o núcleo técnico do agente (o projeto-âncora). 🔒 Exige o Bloco 2 do Dev (Python sólido). A base (Pensamento computacional + Python IA) e o Nível 1 já vêm da Etapa 0 e da Carreira 1. Ao concluir: 🎓 certificado da Carreira 2.",
       grupos: [
         {
           titulo: "Nível 1 — novidade",
@@ -328,7 +328,7 @@ export const trilhaIa: SeedTrack = {
             {
               titulo: "Building with the Claude API",
               descricao:
-                "Tool use e structured outputs — o coração do agente do BPO.",
+                "Tool use e structured outputs — o coração do agente.",
               tipo: "concept",
             },
             { titulo: "Introduction to MCP", tipo: "concept" },
@@ -372,7 +372,7 @@ export const trilhaIa: SeedTrack = {
             {
               titulo: "Agente Claude via API",
               descricao:
-                "Recebe planilha bagunçada → extrai/classifica → valida em código → lança via API do sistema. O caso real do BPO, seguindo a “constituição”: LLM nunca faz conta nem lançamento; agente só na ambiguidade; validação de schema em código; human-in-the-loop acima de um limite de valor; logs e reconciliação diária.",
+                "Recebe planilha bagunçada → extrai/classifica → valida em código → lança via API do sistema. Um caso real de trabalho, seguindo a “constituição”: LLM nunca faz conta nem lançamento; agente só na ambiguidade; validação de schema em código; human-in-the-loop acima de um limite de valor; logs e reconciliação diária.",
               tipo: "project",
             },
           ],
@@ -383,7 +383,7 @@ export const trilhaIa: SeedTrack = {
     {
       titulo: "Carreira 3 — Engenharia de Agentes de IA",
       descricao:
-        "Carreira Alura Engenharia de Agentes — cobre a matéria Técnicas de Machine Learning da PUC. A base e o Nível 1 já vêm da Carreira 2. O Nível 2 (Deep Learning com PyTorch, 72h) foi CORTADO de propósito: é especialização em ML, fora do escopo do BPO — a consequência assumida é que o certificado desta carreira não fecha.",
+        "Carreira Alura Engenharia de Agentes — cobre a matéria Técnicas de Machine Learning da PUC. A base e o Nível 1 já vêm da Carreira 2. O Nível 2 (Deep Learning com PyTorch, 72h) foi CORTADO de propósito: é especialização em ML, fora do escopo desta trilha — a consequência assumida é que o certificado desta carreira não fecha.",
       grupos: [
         {
           titulo: "Base + Nível 1 — novidades",

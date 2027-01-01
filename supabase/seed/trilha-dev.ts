@@ -417,7 +417,7 @@ export const trilhaDev: SeedTrack = {
             {
               titulo: "Sistema OO consumindo API real",
               descricao:
-                "Sugestão alinhada ao trabalho (BPO): cliente de cotações/moedas ou consolidador de dados financeiros. Requisitos: 3+ classes com responsabilidades claras, consumo de API com tratamento de erros, venv + requirements.txt, testes pytest nas regras de negócio, README.",
+                "Sugestão: cliente de cotações/moedas ou consolidador de dados financeiros. Requisitos: 3+ classes com responsabilidades claras, consumo de API com tratamento de erros, venv + requirements.txt, testes pytest nas regras de negócio, README.",
               tipo: "project",
             },
           ],
@@ -1133,7 +1133,7 @@ export const trilhaDev: SeedTrack = {
             {
               titulo: "App full stack com processo completo",
               descricao:
-                "Requisitos documentados (user stories), Kanban, branches + pull requests, Docker, CI no GitHub Actions, deploy. Sugestões: v2 do Roadmap, ou uma automação do BPO com interface web (conecta com a trilha de IA).",
+                "Requisitos documentados (user stories), Kanban, branches + pull requests, Docker, CI no GitHub Actions, deploy. Sugestões: v2 do Roadmap, ou uma automação com interface web (conecta com a trilha de IA).",
               tipo: "project",
             },
           ],
